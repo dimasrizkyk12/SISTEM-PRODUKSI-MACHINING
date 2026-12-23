@@ -3,14 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistem Produksi Machining</title>
+    <title>Sistem Produksi Machining (Supabase)</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
         body { font-family: 'Inter', sans-serif; }
-        
+
         @media print {
             body * { visibility: hidden; }
             #printableArea, #printableArea *, #printReportContainer, #printReportContainer * { visibility: visible; }
@@ -19,8 +20,7 @@
             .no-print { display: none !important; }
             aside { display: none !important; }
         }
-        
-        /* Custom Scrollbar for elegant look */
+
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
@@ -36,7 +36,7 @@
     </div>
 
     <!-- TOAST NOTIFICATION -->
-    <div id="toast" class="fixed top-5 right-5 z-50 transform -translate-y-20 opacity-0 transition-all duration-400 max-w-md">
+    <div id="toast" class="fixed top-5 right-5 z-[60] transform -translate-y-24 opacity-0 pointer-events-none transition-all duration-300 max-w-md">
         <div id="toastContent" class="flex items-center gap-3 px-5 py-4 rounded-2xl shadow-2xl border font-semibold text-sm backdrop-blur-md">
             <i id="toastIcon" class="text-xl"></i>
             <span id="toastMessage"></span>
@@ -46,22 +46,30 @@
     <!-- LOGIN GATE VIEW -->
     <div id="loginView" class="fixed inset-0 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 z-40 flex items-center justify-center p-4">
         <div class="bg-white/10 backdrop-blur-lg border border-white/20 w-full max-w-md rounded-[2rem] shadow-2xl overflow-hidden p-8 sm:p-10">
-            <div class="text-center mb-10">
+            <div class="text-center mb-8">
                 <div class="inline-flex items-center justify-center w-20 h-20 bg-indigo-500 text-white rounded-3xl mb-5 shadow-lg shadow-indigo-500/40 transform -rotate-3">
                     <i class="fa-solid fa-industry text-4xl transform rotate-3"></i>
                 </div>
                 <h1 class="text-3xl font-black text-white tracking-tight">PORTAL CNC</h1>
                 <p class="text-sm text-indigo-200 mt-2 font-medium">Sistem Informasi Produksi Machining</p>
+                <span class="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold uppercase tracking-widest">
+                    <i class="fa-solid fa-database"></i> Powered by Supabase
+                </span>
+            </div>
+
+            <div id="configWarningBanner" class="hidden mb-6 p-4 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-100 text-xs leading-relaxed">
+                <p class="font-black uppercase tracking-wider mb-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Konfigurasi Diperlukan</p>
+                <p>Isi <code class="bg-black/30 px-1 py-0.5 rounded">SUPABASE_URL</code> dan <code class="bg-black/30 px-1 py-0.5 rounded">SUPABASE_ANON_KEY</code> pada bagian atas <code class="bg-black/30 px-1 py-0.5 rounded">&lt;script&gt;</code> di file <b>index.html</b> (ambil dari Supabase Dashboard → Project Settings → API).</p>
             </div>
 
             <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-6">
                 <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-indigo-200 mb-2">Username</label>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-indigo-200 mb-2">Username atau Email</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-indigo-300">
                             <i class="fa-solid fa-user"></i>
                         </span>
-                        <input type="text" id="loginUser" required class="w-full pl-12 pr-4 py-3.5 bg-white/5 border border-white/10 text-white rounded-2xl focus:ring-2 focus:ring-indigo-400 focus:bg-white/10 outline-none transition text-sm font-medium placeholder-indigo-300/50" placeholder="Masukkan username">
+                        <input type="text" id="loginUser" autocomplete="username" required class="w-full pl-12 pr-4 py-3.5 bg-white/5 border border-white/10 text-white rounded-2xl focus:ring-2 focus:ring-indigo-400 focus:bg-white/10 outline-none transition text-sm font-medium placeholder-indigo-300/50" placeholder="Cth: admin, ppc, RIUZAN">
                     </div>
                 </div>
 
@@ -71,7 +79,7 @@
                         <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-indigo-300">
                             <i class="fa-solid fa-lock"></i>
                         </span>
-                        <input type="password" id="loginPass" required class="w-full pl-12 pr-4 py-3.5 bg-white/5 border border-white/10 text-white rounded-2xl focus:ring-2 focus:ring-indigo-400 focus:bg-white/10 outline-none transition text-sm font-medium placeholder-indigo-300/50" placeholder="Masukkan password">
+                        <input type="password" id="loginPass" autocomplete="current-password" required class="w-full pl-12 pr-4 py-3.5 bg-white/5 border border-white/10 text-white rounded-2xl focus:ring-2 focus:ring-indigo-400 focus:bg-white/10 outline-none transition text-sm font-medium placeholder-indigo-300/50" placeholder="Masukkan password">
                     </div>
                 </div>
 
@@ -84,10 +92,9 @@
 
     <!-- MAIN APP CONTAINER (SIDEBAR LAYOUT) -->
     <div id="mainAppView" class="hidden w-full h-screen flex flex-col md:flex-row">
-        
+
         <!-- SIDEBAR NAVIGATION -->
         <aside class="w-full md:w-72 bg-slate-900 flex flex-col border-r border-slate-800 transition-all duration-300 shrink-0 z-30 relative shadow-2xl">
-            <!-- Brand / Logo -->
             <div class="h-20 px-6 sm:px-8 flex items-center gap-4 border-b border-white/5">
                 <div class="w-10 h-10 bg-indigo-500 text-white rounded-xl flex items-center justify-center font-bold text-xl shadow-lg shadow-indigo-500/30">
                     <i class="fa-solid fa-cogs"></i>
@@ -97,7 +104,6 @@
                 </div>
             </div>
 
-            <!-- Profile Overview -->
             <div class="px-6 py-6 border-b border-white/5 bg-slate-800/30">
                 <p id="userNameDisplay" class="text-sm font-bold text-white mb-1"></p>
                 <div class="flex items-center justify-between">
@@ -108,13 +114,12 @@
                 </div>
             </div>
 
-            <!-- Navigation Links -->
             <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto hidden md:block" id="navMenu">
                 <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn w-full px-4 py-3.5 text-xs font-bold tracking-wide rounded-xl flex items-center gap-3 transition-all cursor-pointer text-slate-400 hover:bg-slate-800 hover:text-white">
                     <i class="fa-solid fa-chart-pie text-lg w-5 text-center"></i> Dashboard Kinerja
                 </button>
                 <button onclick="switchTab('workorder')" id="tab-workorder" class="tab-btn w-full px-4 py-3.5 text-xs font-bold tracking-wide rounded-xl flex items-center gap-3 transition-all cursor-pointer text-slate-400 hover:bg-slate-800 hover:text-white">
-                    <i class="fa-solid fa-clipboard-list text-lg w-5 text-center"></i> Work Order (PPC)
+                    <i class="fa-solid fa-clipboard-list text-lg w-5 text-center"></i> Work Order & Tooling
                 </button>
                 <button onclick="switchTab('inputlog')" id="tab-inputlog" class="tab-btn w-full px-4 py-3.5 text-xs font-bold tracking-wide rounded-xl flex items-center gap-3 transition-all cursor-pointer text-slate-400 hover:bg-slate-800 hover:text-white">
                     <i class="fa-solid fa-pen-to-square text-lg w-5 text-center"></i> Input Log Produksi
@@ -124,7 +129,12 @@
                 </button>
             </nav>
 
-            <!-- Mobile Nav (Horizontal scrollable) -->
+            <div class="hidden md:flex items-center gap-2 px-6 py-4 border-t border-white/5 text-[10px] font-bold text-emerald-400/90 uppercase tracking-widest">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span>DB: Supabase</span>
+            </div>
+
+            <!-- Mobile Nav -->
             <div class="md:hidden flex overflow-x-auto p-2 space-x-2 bg-slate-900 border-b border-slate-800">
                 <button onclick="switchTab('dashboard')" id="mob-tab-dashboard" class="tab-btn px-4 py-2 text-xs font-bold rounded-lg whitespace-nowrap bg-indigo-500 text-white">Dashboard</button>
                 <button onclick="switchTab('workorder')" id="mob-tab-workorder" class="tab-btn px-4 py-2 text-xs font-bold rounded-lg whitespace-nowrap text-slate-400 hover:bg-slate-800 hover:text-white">Work Order</button>
@@ -135,7 +145,6 @@
 
         <!-- MAIN CONTENT AREA -->
         <main class="flex-1 h-screen overflow-y-auto bg-slate-50 relative">
-            <!-- Dynamic Header Info -->
             <header class="sticky top-0 z-20 bg-white/80 backdrop-blur-md border-b border-slate-200 px-6 sm:px-10 py-4 flex justify-between items-center no-print">
                 <h2 id="pageTitle" class="text-lg font-black text-slate-800">Dashboard</h2>
                 <div class="flex items-center gap-3">
@@ -184,7 +193,6 @@
                     </div>
 
                     <div id="printableArea" class="space-y-8">
-                        <!-- STATS CARDS -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                             <div class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm relative overflow-hidden group hover:shadow-md transition">
                                 <div class="absolute top-0 right-0 p-6 opacity-10 group-hover:opacity-20 transition transform group-hover:scale-110">
@@ -216,7 +224,6 @@
                             </div>
                         </div>
 
-                        <!-- CHARTS GRID -->
                         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                             <div class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
                                 <h4 class="text-sm font-black text-slate-800 mb-6 flex items-center gap-2">
@@ -244,7 +251,6 @@
                             </div>
                         </div>
 
-                        <!-- REKAPITULASI PERSENTASE OPERATOR & SETUP (LOGIKA DIPERBARUI) -->
                         <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden p-6 lg:p-8 space-y-6">
                             <div>
                                 <h4 class="text-lg font-black text-slate-800 mb-2 flex items-center gap-3">
@@ -266,42 +272,50 @@
                                             <th class="p-4 text-center">% Setup (Bulanan)</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="operatorPercentageTableBody" class="divide-y divide-slate-100 text-sm font-medium">
-                                        <!-- Diisi via JS -->
-                                    </tbody>
+                                    <tbody id="operatorPercentageTableBody" class="divide-y divide-slate-100 text-sm font-medium"></tbody>
                                 </table>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- TAB 2: WORK ORDER (PPC) -->
+                <!-- TAB 2: WORK ORDER & TOOLING -->
                 <div id="content-workorder" class="tab-content hidden space-y-6">
                     <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-                        <div class="p-6 lg:p-8 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="p-6 lg:p-8 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                             <div>
-                                <h4 class="text-lg font-black text-slate-800">Daftar Work Order Aktif (Open)</h4>
-                                <p class="text-xs text-slate-500 mt-1">Pantau progres pengerjaan harian.</p>
+                                <h4 class="text-lg font-black text-slate-800">Daftar Work Order Aktif & Alur Tooling</h4>
+                                <p class="text-xs text-slate-500 mt-1">Alur: PPC Terbit → Programmer Input Tooling → Warehouse Verifikasi → OPEN (Siap Produksi) → FINISHED.</p>
                             </div>
-                            <span id="countOpenWO" class="px-4 py-1.5 bg-indigo-50 text-indigo-600 font-black text-xs rounded-full border border-indigo-100">0 Order</span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select id="woStatusFilter" onchange="renderActiveWOs()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none cursor-pointer">
+                                    <option value="">Semua Status Aktif</option>
+                                    <option value="WAITING_PROGRAM">Menunggu Programmer</option>
+                                    <option value="WAITING_WAREHOUSE">Menunggu Warehouse</option>
+                                    <option value="TOOLING_ISSUE">Tooling Issue</option>
+                                    <option value="OPEN">OPEN (Siap Produksi)</option>
+                                </select>
+                                <button onclick="loadData()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer">
+                                    <i class="fa-solid fa-rotate-right"></i>
+                                </button>
+                                <span id="countOpenWO" class="px-4 py-1.5 bg-indigo-50 text-indigo-600 font-black text-xs rounded-full border border-indigo-100">0 Aktif</span>
+                            </div>
                         </div>
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse">
                                 <thead>
                                     <tr class="bg-slate-50 text-slate-500 text-[10px] uppercase font-black tracking-widest border-b border-slate-200">
-                                        <th class="p-4">ID WO</th>
+                                        <th class="p-4">ID WO & Status</th>
                                         <th class="p-4">Plan Mulai & Selesai</th>
                                         <th class="p-4">Mesin</th>
                                         <th class="p-4">Part Name</th>
                                         <th class="p-4 text-center">Target Qty</th>
                                         <th class="p-4 text-center">Waktu (Min)</th>
-                                        <th class="p-4 text-center">Aktivitas</th>
+                                        <th class="p-4 text-center">Detail</th>
                                         <th class="p-4 text-center">Aksi</th>
                                     </tr>
                                 </thead>
-                                <tbody id="tableOpenWOTBody" class="divide-y divide-slate-100 text-sm font-medium">
-                                    <!-- Populated via JS -->
-                                </tbody>
+                                <tbody id="tableOpenWOTBody" class="divide-y divide-slate-100 text-sm font-medium"></tbody>
                             </table>
                         </div>
                     </div>
@@ -315,10 +329,9 @@
                                 <i class="fa-solid fa-cogs text-9xl"></i>
                             </div>
                             <h3 class="text-2xl font-black relative z-10">Input Log Produksi</h3>
-                            <p class="text-sm text-indigo-200 mt-2 relative z-10">Catat hasil proses pengerjaan aktual operator ke dalam sistem.</p>
+                            <p class="text-sm text-indigo-200 mt-2 relative z-10">Catat hasil proses pengerjaan aktual operator langsung ke database Supabase.</p>
                         </div>
                         <form id="logForm" onsubmit="handleLogSubmit(event)" class="p-8 lg:p-10 space-y-8">
-                            
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                                 <div>
                                     <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-2">Pilih Work Order Target <span class="text-rose-500">*</span></label>
@@ -335,11 +348,11 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                                 <div>
                                     <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-2">Mesin CNC <span class="text-rose-500">*</span></label>
-                                    <input type="text" id="logMesin" required class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition text-sm font-bold text-slate-700" placeholder="Cth: Milling 01">
+                                    <input type="text" id="logMesin" required class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition text-sm font-bold text-slate-700" placeholder="Cth: CNC 1">
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-2">Tahap Proses <span class="text-rose-500">*</span></label>
-                                    <input type="text" id="logProses" required class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition text-sm font-bold text-slate-700" placeholder="Cth: OP 10">
+                                    <input type="text" id="logProses" required class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition text-sm font-bold text-slate-700" placeholder="Cth: D25R2-ROU">
                                 </div>
                             </div>
 
@@ -364,33 +377,22 @@
                                 <div>
                                     <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-1">Total Setup (Min) <span class="text-rose-500">*</span></label>
                                     <p class="text-[9px] font-bold text-amber-600 mb-2 italic">* Standar setup pergantian cutter maksimal 15 menit.</p>
-                                    <input type="number" id="logSetup" min="0" required value="0" class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition text-sm font-bold text-slate-700">
+                                    <input type="number" id="logSetup" step="0.01" min="0" required value="0" class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition text-sm font-bold text-slate-700">
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-2">Total Downtime (Min) <span class="text-rose-500">*</span></label>
-                                    <input type="number" id="logDowntime" min="0" required value="0" class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition text-sm font-bold text-slate-700">
+                                    <input type="number" id="logDowntime" step="0.01" min="0" required value="0" class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition text-sm font-bold text-slate-700">
                                 </div>
                             </div>
 
-                            <!-- PARAMETER MESIN -->
                             <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-4">
                                 <h5 class="text-xs font-black text-slate-700 uppercase tracking-widest flex items-center gap-2"><i class="fa-solid fa-sliders text-indigo-500"></i> Parameter Mesin & Pengecekan</h5>
                                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-4">
-                                    <div>
-                                        <input type="text" id="logFeeding" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Feed (mm/m)">
-                                    </div>
-                                    <div>
-                                        <input type="text" id="logRpm" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500" placeholder="RPM">
-                                    </div>
-                                    <div>
-                                        <input type="text" id="logCekX" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Cek X">
-                                    </div>
-                                    <div>
-                                        <input type="text" id="logCekY" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Cek Y">
-                                    </div>
-                                    <div>
-                                        <input type="text" id="logCekZ" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Cek Z">
-                                    </div>
+                                    <input type="text" id="logFeeding" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Feed (mm/m)">
+                                    <input type="text" id="logRpm" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500" placeholder="RPM">
+                                    <input type="text" id="logCekX" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Cek X">
+                                    <input type="text" id="logCekY" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Cek Y">
+                                    <input type="text" id="logCekZ" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Cek Z">
                                 </div>
                             </div>
 
@@ -400,7 +402,7 @@
                             </div>
 
                             <button type="submit" class="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-2xl shadow-lg shadow-indigo-600/30 transition text-sm tracking-widest uppercase cursor-pointer flex items-center justify-center gap-2">
-                                <i class="fa-solid fa-paper-plane"></i> Simpan Log Ke Database
+                                <i class="fa-solid fa-paper-plane"></i> Simpan Log Ke Supabase
                             </button>
                         </form>
                     </div>
@@ -443,14 +445,12 @@
                                         <th class="p-4">ID WO / Selesai</th>
                                         <th class="p-4">Mesin / Part</th>
                                         <th class="p-4 text-center">Qty Target</th>
-                                        <th class="p-4 text-center">Total Qty OK</th>
+                                        <th class="p-4 text-center">Qty OK / NG</th>
                                         <th class="p-4 text-center">Aktual / Selisih Waktu</th>
                                         <th class="p-4 text-center">Aksi / Detail</th>
                                     </tr>
                                 </thead>
-                                <tbody id="tableFinishedWOTBody" class="divide-y divide-slate-100 text-sm font-medium">
-                                    <!-- Populated via JS -->
-                                </tbody>
+                                <tbody id="tableFinishedWOTBody" class="divide-y divide-slate-100 text-sm font-medium"></tbody>
                             </table>
                         </div>
                     </div>
@@ -460,19 +460,22 @@
         </main>
     </div>
 
-    <!-- MODAL: BUAT WORK ORDER -->
+    <!-- MODAL: BUAT / EDIT WORK ORDER -->
     <div id="modalWO" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white w-full max-w-lg rounded-[2rem] shadow-2xl overflow-hidden border border-slate-100 transform scale-100 transition-transform">
-            <div class="px-8 py-6 bg-indigo-600 text-white flex items-center justify-between">
-                <h3 class="text-sm font-black uppercase tracking-widest">Terbitkan WO Baru</h3>
+        <div class="bg-white w-full max-w-lg rounded-[2rem] shadow-2xl overflow-hidden border border-slate-100 max-h-[92vh] flex flex-col">
+            <div class="px-8 py-6 bg-indigo-600 text-white flex items-center justify-between shrink-0">
+                <h3 id="modalWOTitle" class="text-sm font-black uppercase tracking-widest">Terbitkan WO Baru</h3>
                 <button onclick="closeModalWO()" class="text-white/70 hover:text-white text-xl font-bold cursor-pointer transition">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <form id="formCreateWO" onsubmit="handleCreateWO(event)" class="p-8 space-y-5">
+            <form id="formCreateWO" onsubmit="handleSaveWO(event)" class="p-8 space-y-5 overflow-y-auto">
                 <div>
                     <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-1.5">No. Work Order</label>
-                    <input type="text" id="woCustomId" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500" placeholder="(Otomatis by sistem jika kosong)">
+                    <input type="text" id="woCustomId" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-500" placeholder="(Otomatis by sistem jika kosong)">
+                </div>
+                <div id="woEditWarning" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> Mengubah <b>Nama Part</b> atau <b>Mesin</b> pada WO yang sudah punya tooling akan mereset status ke <b>WAITING_PROGRAM</b>.
                 </div>
                 <div class="grid grid-cols-2 gap-5">
                     <div>
@@ -494,7 +497,7 @@
                 </div>
                 <div>
                     <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Mesin <span class="text-rose-500">*</span></label>
-                    <input type="text" id="woMesin" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Cth: Mesin CNC Milling A">
+                    <input type="text" id="woMesin" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Cth: CNC 3">
                 </div>
                 <div>
                     <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Nama Part <span class="text-rose-500">*</span></label>
@@ -503,22 +506,110 @@
                 <div class="grid grid-cols-2 gap-5">
                     <div>
                         <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Qty Target <span class="text-rose-500">*</span></label>
-                        <input type="number" id="woQtyTarget" min="1" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500" placeholder="100">
+                        <input type="number" id="woQtyTarget" min="1" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500" placeholder="1">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Std Cycle Time(m) <span class="text-rose-500">*</span></label>
-                        <input type="number" id="woCycleTime" step="0.01" min="0" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500" placeholder="5.5">
+                        <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Std Cycle Time (m) <span class="text-rose-500">*</span></label>
+                        <input type="number" id="woCycleTime" step="0.01" min="0" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500" placeholder="1800">
                     </div>
                 </div>
                 <div class="pt-6 flex justify-end gap-3 border-t border-slate-100 mt-2">
                     <button type="button" onclick="closeModalWO()" class="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-widest rounded-xl transition cursor-pointer">Batal</button>
-                    <button type="submit" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-indigo-600/30 transition cursor-pointer">Terbitkan</button>
+                    <button type="submit" id="btnSubmitWO" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-indigo-600/30 transition cursor-pointer">Terbitkan</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- MODAL: LIHAT RIWAYAT LOG PROSES -->
+    <!-- MODAL: INPUT TOOLING PROGRAMMER -->
+    <div id="modalProgrammerTooling" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white w-full max-w-4xl rounded-[2rem] shadow-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[92vh]">
+            <div class="px-8 py-6 bg-violet-600 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="text-sm font-black uppercase tracking-widest">Input Tooling (Programmer)</h3>
+                    <p id="progToolingSubtitle" class="text-xs text-violet-100 mt-1 font-medium"></p>
+                </div>
+                <button onclick="closeProgrammerModal()" class="text-white/70 hover:text-white text-xl font-bold cursor-pointer transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="submitProgrammerTooling(event)" class="flex flex-col flex-1 overflow-hidden">
+                <div class="p-6 lg:p-8 overflow-y-auto flex-1 space-y-5 bg-slate-50">
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200">
+                        <div class="sm:w-64">
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Est. Cycle Time Program (Min)</label>
+                            <input type="number" id="progCycleTime" step="0.01" min="0" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-violet-500" placeholder="Opsional">
+                        </div>
+                        <button type="button" onclick="addProgrammerToolRow()" class="px-4 py-2.5 bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-xs font-bold rounded-xl transition cursor-pointer">
+                            <i class="fa-solid fa-plus mr-1"></i> Tambah Baris Tool
+                        </button>
+                    </div>
+
+                    <div id="progToolRowsContainer" class="space-y-3"></div>
+
+                    <label class="flex items-start gap-3 p-4 bg-white rounded-2xl border border-violet-200 cursor-pointer">
+                        <input type="checkbox" id="progReadyCheck" required class="mt-0.5 w-4 h-4 accent-violet-600">
+                        <span class="text-xs font-bold text-slate-700">Saya mengonfirmasi <b>Program NC sudah siap</b> dan daftar tooling di atas sudah lengkap untuk dikirim ke Warehouse.</span>
+                    </label>
+                </div>
+                <div class="px-8 py-5 bg-white border-t border-slate-200 flex justify-end gap-3 shrink-0">
+                    <button type="button" onclick="closeProgrammerModal()" class="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-widest rounded-xl transition cursor-pointer">Batal</button>
+                    <button type="submit" class="px-6 py-3 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-violet-600/30 transition cursor-pointer">
+                        <i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim ke Warehouse
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: VERIFIKASI TOOLING WAREHOUSE -->
+    <div id="modalWarehouseCheck" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white w-full max-w-4xl rounded-[2rem] shadow-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[92vh]">
+            <div class="px-8 py-6 bg-amber-500 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="text-sm font-black uppercase tracking-widest">Verifikasi Tooling (Warehouse)</h3>
+                    <p id="whCheckSubtitle" class="text-xs text-amber-50 mt-1 font-medium"></p>
+                </div>
+                <button onclick="closeWarehouseModal()" class="text-white/70 hover:text-white text-xl font-bold cursor-pointer transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="submitWarehouseCheck(event)" class="flex flex-col flex-1 overflow-hidden">
+                <div class="p-6 lg:p-8 overflow-y-auto flex-1 space-y-4 bg-slate-50" id="whCheckItemsContainer"></div>
+                <div class="px-8 py-5 bg-white border-t border-slate-200 flex justify-end gap-3 shrink-0">
+                    <button type="button" onclick="closeWarehouseModal()" class="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-widest rounded-xl transition cursor-pointer">Batal</button>
+                    <button type="submit" class="px-6 py-3 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-amber-500/30 transition cursor-pointer">
+                        <i class="fa-solid fa-check-double mr-1.5"></i> Simpan Verifikasi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: OVERRIDE TOOLING ISSUE -->
+    <div id="modalOverrideWO" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white w-full max-w-md rounded-[2rem] shadow-2xl overflow-hidden border border-slate-100">
+            <div class="px-8 py-6 bg-orange-500 text-white flex items-center justify-between">
+                <h3 class="text-sm font-black uppercase tracking-widest">Override ke OPEN</h3>
+                <button onclick="closeOverrideModal()" class="text-white/70 hover:text-white text-xl font-bold cursor-pointer transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="submitOverrideWO(event)" class="p-8 space-y-5">
+                <p class="text-sm font-bold text-slate-700">Paksa buka produksi parsial untuk WO: <span id="overrideWOIdDisplay" class="text-orange-600 font-black"></span></p>
+                <div>
+                    <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-2">Catatan / Alasan Override <span class="text-rose-500">*</span></label>
+                    <textarea id="overrideNoteInput" rows="3" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-orange-500" placeholder="Jelaskan alasan WO dijalankan meski ada kendala tooling..."></textarea>
+                </div>
+                <div class="pt-4 flex justify-end gap-3 border-t border-slate-100">
+                    <button type="button" onclick="closeOverrideModal()" class="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-widest rounded-xl transition cursor-pointer">Batal</button>
+                    <button type="submit" class="px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-orange-500/30 transition cursor-pointer">Override</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: LIHAT RIWAYAT LOG PROSES & TOOLING -->
     <div id="modalLogs" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white w-full max-w-5xl rounded-[2rem] shadow-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[90vh]">
             <div class="px-8 py-6 bg-slate-900 text-white flex items-center justify-between shrink-0">
@@ -530,23 +621,48 @@
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <div class="p-6 lg:p-8 overflow-y-auto flex-1 bg-slate-50">
+            <div class="p-6 lg:p-8 overflow-y-auto flex-1 bg-slate-50 space-y-6">
+                <div id="modalOverrideNoteBox" class="hidden p-4 rounded-2xl bg-orange-50 border border-orange-200 text-orange-800 text-xs font-bold"></div>
+
+                <div id="modalToolsSection" class="hidden bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                    <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 text-[10px] uppercase font-black tracking-widest text-slate-500 flex items-center gap-2">
+                        <i class="fa-solid fa-wrench text-violet-500"></i> Daftar Tooling
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[700px]">
+                            <thead>
+                                <tr class="bg-slate-50/70 text-slate-500 text-[10px] uppercase font-black tracking-widest border-b border-slate-200">
+                                    <th class="p-3">Tahap / No Tool</th>
+                                    <th class="p-3">Spesifikasi & Holder</th>
+                                    <th class="p-3 text-center">Qty Req / Ready</th>
+                                    <th class="p-3 text-center">Status WH</th>
+                                    <th class="p-3">Catatan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modalToolsTBody" class="divide-y divide-slate-100 text-xs font-medium text-slate-700"></tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-                    <table class="w-full text-left border-collapse min-w-[700px]">
-                        <thead>
-                            <tr class="bg-slate-50 text-slate-500 text-[10px] uppercase font-black tracking-widest border-b border-slate-200">
-                                <th class="p-4">Waktu & Opr</th>
-                                <th class="p-4">Mesin / Proses</th>
-                                <th class="p-4 text-center">Qty (OK/NG)</th>
-                                <th class="p-4 text-center">Waktu (Run/Set)</th>
-                                <th class="p-4 text-center">Param Mesin</th>
-                                <th class="p-4">Keterangan</th>
-                            </tr>
-                        </thead>
-                        <tbody id="modalLogsTBody" class="divide-y divide-slate-100 text-xs font-medium text-slate-700">
-                            <!-- Populated via JS -->
-                        </tbody>
-                    </table>
+                    <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 text-[10px] uppercase font-black tracking-widest text-slate-500 flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-indigo-500"></i> Log Aktivitas Produksi
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[700px]">
+                            <thead>
+                                <tr class="bg-slate-50/70 text-slate-500 text-[10px] uppercase font-black tracking-widest border-b border-slate-200">
+                                    <th class="p-4">Waktu & Opr</th>
+                                    <th class="p-4">Mesin / Proses</th>
+                                    <th class="p-4 text-center">Qty (OK/NG)</th>
+                                    <th class="p-4 text-center">Waktu (Run/Set/DT)</th>
+                                    <th class="p-4 text-center">Param Mesin</th>
+                                    <th class="p-4">Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modalLogsTBody" class="divide-y divide-slate-100 text-xs font-medium text-slate-700"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
             <div class="px-8 py-5 bg-white border-t border-slate-200 flex justify-between items-center shrink-0">
@@ -561,9 +677,9 @@
     <!-- HIDDEN PRINT CONTAINER FOR SINGLE WO -->
     <div id="printReportContainer" class="hidden"></div>
 
-    <!-- MODAL: SELESAIKAN WORK ORDER (PENGGANTI PROMPT BROWSER) -->
+    <!-- MODAL: SELESAIKAN WORK ORDER -->
     <div id="modalCloseWO" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white w-full max-w-md rounded-[2rem] shadow-2xl overflow-hidden border border-slate-100 transform scale-100 transition-transform">
+        <div class="bg-white w-full max-w-md rounded-[2rem] shadow-2xl overflow-hidden border border-slate-100">
             <div class="px-8 py-6 bg-emerald-500 text-white flex items-center justify-between">
                 <h3 class="text-sm font-black uppercase tracking-widest">Selesaikan Work Order</h3>
                 <button onclick="hideCloseWOModal()" class="text-white/70 hover:text-white text-xl font-bold cursor-pointer transition">
@@ -571,14 +687,24 @@
                 </button>
             </div>
             <form onsubmit="submitCloseWO(event)" class="p-8 space-y-5">
-                <p class="text-sm font-bold text-slate-700 mb-4">Menutup & Menyelesaikan Work Order: <br><span id="closeWOIdDisplay" class="text-emerald-600 font-black text-lg"></span></p>
-                <div>
-                    <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-2">Masukkan Total Qty OK Akhir (QC): <span class="text-rose-500">*</span></label>
-                    <input type="number" id="closeWOQtyInput" min="0" required class="w-full px-4 py-4 bg-emerald-50/50 border border-emerald-200 rounded-xl text-2xl font-black text-emerald-800 text-center outline-none focus:ring-2 focus:ring-emerald-500 transition" placeholder="0">
+                <p class="text-sm font-bold text-slate-700">Menutup & Menyelesaikan Work Order:<br><span id="closeWOIdDisplay" class="text-emerald-600 font-black text-lg"></span></p>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-2">Total Qty OK (QC) <span class="text-rose-500">*</span></label>
+                        <input type="number" id="closeWOQtyInput" min="0" required class="w-full px-4 py-3 bg-emerald-50/50 border border-emerald-200 rounded-xl text-xl font-black text-emerald-800 text-center outline-none focus:ring-2 focus:ring-emerald-500 transition" placeholder="0">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-2">Total Qty NG</label>
+                        <input type="number" id="closeWOQtyNgInput" min="0" value="0" oninput="toggleNgNoteRequired()" class="w-full px-4 py-3 bg-rose-50/50 border border-rose-200 rounded-xl text-xl font-black text-rose-700 text-center outline-none focus:ring-2 focus:ring-rose-500 transition" placeholder="0">
+                    </div>
                 </div>
-                <div class="pt-6 flex justify-end gap-3 border-t border-slate-100 mt-4">
-                    <button type="button" onclick="hideCloseWOModal()" class="px-6 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-widest rounded-xl transition cursor-pointer">Batal</button>
-                    <button type="submit" class="px-6 py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-emerald-500/30 transition cursor-pointer flex items-center gap-2">
+                <div>
+                    <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-2">Catatan NG <span id="closeWONgRequiredMark" class="text-rose-500 hidden">*</span></label>
+                    <textarea id="closeWONoteInput" rows="2" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Wajib diisi jika ada barang NG..."></textarea>
+                </div>
+                <div class="pt-4 flex justify-end gap-3 border-t border-slate-100">
+                    <button type="button" onclick="hideCloseWOModal()" class="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-widest rounded-xl transition cursor-pointer">Batal</button>
+                    <button type="submit" class="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-emerald-500/30 transition cursor-pointer flex items-center gap-2">
                         <i class="fa-solid fa-check"></i> Selesaikan
                     </button>
                 </div>
@@ -586,7 +712,7 @@
         </div>
     </div>
 
-    <!-- MODAL: KONFIRMASI HAPUS WO (PENGGANTI CONFIRM BROWSER) -->
+    <!-- MODAL: KONFIRMASI HAPUS WO -->
     <div id="modalConfirmDelete" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden border border-slate-100 p-8 text-center space-y-6">
             <div class="w-20 h-20 bg-rose-100 text-rose-500 rounded-full flex items-center justify-center mx-auto text-4xl shadow-inner shadow-rose-200">
@@ -594,7 +720,7 @@
             </div>
             <div>
                 <h3 class="text-xl font-black text-slate-800 mb-2">Hapus Permanen?</h3>
-                <p class="text-sm text-slate-500 font-medium">Anda yakin ingin menghapus WO <span id="deleteWOIdDisplay" class="font-black text-rose-600"></span>? Data dan histori log akan hilang.</p>
+                <p class="text-sm text-slate-500 font-medium">Anda yakin ingin menghapus WO <span id="deleteWOIdDisplay" class="font-black text-rose-600"></span>? Data tooling dan histori log akan ikut terhapus.</p>
             </div>
             <div class="flex justify-center gap-3 pt-2">
                 <button type="button" onclick="hideDeleteWOModal()" class="flex-1 px-4 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold uppercase tracking-widest rounded-xl transition cursor-pointer">Batal</button>
@@ -604,16 +730,71 @@
     </div>
 
     <script>
+        // =====================================================================
+        // KONFIGURASI SUPABASE (WAJIB DIISI!)
+        // Ambil dari Supabase Dashboard -> Project Settings -> API
+        // =====================================================================
+        const SUPABASE_URL = 'GANTI_DENGAN_SUPABASE_URL_ANDA';
+        const SUPABASE_ANON_KEY = 'GANTI_DENGAN_SUPABASE_ANON_KEY_ANDA';
+        const AUTH_EMAIL_DOMAIN = 'cnc.local'; // Sama dengan 03_migration_users.sql
+
+        function isSupabaseConfigured() {
+            return (
+                SUPABASE_URL &&
+                SUPABASE_ANON_KEY &&
+                SUPABASE_URL.startsWith('https://') &&
+                !SUPABASE_URL.includes('GANTI_DENGAN_') &&
+                !SUPABASE_ANON_KEY.includes('GANTI_DENGAN_')
+            );
+        }
+
+        const sb = isSupabaseConfigured() && window.supabase
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+            : null;
+
+        // =====================================================================
+        // STATE GLOBAL
+        // =====================================================================
         let currentUser = null;
-        let appData = { openWOs: [], finishedWOs: [], logsData: [] };
+        let appData = { openWOs: [], activeWOs: [], finishedWOs: [], logsData: [] };
         let operatorChartInstance = null;
         let machineRunChartInstance = null;
         let cncDowntimeChartInstance = null;
         let currentModalLogsData = null;
-        
-        // VARIABEL STATE UNTUK MODAL KUSTOM
+
+        let editingWOId = null;
         let pendingCloseWOId = null;
         let pendingDeleteWOId = null;
+        let pendingProgWOId = null;
+        let pendingWhWOId = null;
+        let pendingOverrideWOId = null;
+        let progRowCounter = 0;
+
+        // =====================================================================
+        // UTILITAS
+        // =====================================================================
+        function escHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatNum(n, maxDecimals = 1) {
+            const v = Number(n) || 0;
+            return Number.isInteger(v) ? String(v) : v.toFixed(maxDecimals);
+        }
+
+        function findWOById(id) {
+            return (
+                (appData.activeWOs || []).find(w => w.id === id) ||
+                (appData.openWOs || []).find(w => w.id === id) ||
+                (appData.finishedWOs || []).find(w => w.id === id) ||
+                null
+            );
+        }
 
         function showLoading(text = "Memproses Data...") {
             document.getElementById('loadingText').innerText = text.toUpperCase();
@@ -632,164 +813,256 @@
 
             msg.innerText = message;
             if (type === 'success') {
-                content.className = "flex items-center gap-3 px-5 py-4 rounded-2xl shadow-xl border bg-emerald-500/90 text-white backdrop-blur-md font-semibold text-sm";
+                content.className = "flex items-center gap-3 px-5 py-4 rounded-2xl shadow-xl border bg-emerald-500/95 text-white backdrop-blur-md font-semibold text-sm";
                 icon.className = "fa-solid fa-circle-check text-lg";
             } else {
-                content.className = "flex items-center gap-3 px-5 py-4 rounded-2xl shadow-xl border bg-rose-600/90 text-white backdrop-blur-md font-semibold text-sm";
+                content.className = "flex items-center gap-3 px-5 py-4 rounded-2xl shadow-xl border bg-rose-600/95 text-white backdrop-blur-md font-semibold text-sm";
                 icon.className = "fa-solid fa-triangle-exclamation text-lg";
             }
 
-            toast.classList.remove('-translate-y-20', 'opacity-0');
+            toast.classList.remove('-translate-y-24', 'opacity-0');
             toast.classList.add('translate-y-0', 'opacity-100');
-            setTimeout(() => {
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
                 toast.classList.remove('translate-y-0', 'opacity-100');
-                toast.classList.add('-translate-y-20', 'opacity-0');
-            }, 4000);
+                toast.classList.add('-translate-y-24', 'opacity-0');
+            }, 4500);
         }
 
-        function handleLogin(e) {
-            e.preventDefault();
-            const u = document.getElementById('loginUser').value.trim();
-            const p = document.getElementById('loginPass').value.trim();
-
-            showLoading("Otentikasi Kredensial...");
-            google.script.run
-                .withSuccessHandler(res => {
-                    hideLoading();
-                    if (res && res.success) {
-                        currentUser = res.user;
-                        document.getElementById('loginView').classList.add('hidden');
-                        document.getElementById('mainAppView').classList.remove('hidden');
-                        
-                        document.getElementById('userNameDisplay').innerText = currentUser.nama;
-                        document.getElementById('userRoleBadge').innerText = currentUser.role;
-
-                        if (currentUser.role === 'Operator') {
-                            document.getElementById('tab-dashboard').classList.add('hidden');
-                            document.getElementById('tab-workorder').classList.add('hidden');
-                            document.getElementById('mob-tab-dashboard').classList.add('hidden');
-                            document.getElementById('mob-tab-workorder').classList.add('hidden');
-                            document.getElementById('btnOpenModalWO').classList.add('hidden');
-                            switchTab('inputlog');
-                        } else {
-                            document.getElementById('tab-dashboard').classList.remove('hidden');
-                            document.getElementById('tab-workorder').classList.remove('hidden');
-                            document.getElementById('mob-tab-dashboard').classList.remove('hidden');
-                            document.getElementById('mob-tab-workorder').classList.remove('hidden');
-                            if (currentUser.role === 'Admin' || currentUser.role === 'PPC') {
-                                document.getElementById('btnOpenModalWO').classList.remove('hidden');
-                            }
-                            switchTab('dashboard');
-                        }
-
-                        if (currentUser.role === 'Operator') {
-                            document.getElementById('logOperatorName').value = currentUser.nama;
-                        }
-
-                        loadData();
-                        showToast("Selamat datang, " + currentUser.nama + "!");
-                    } else {
-                        showToast(res ? res.message : "Gagal masuk.", 'error');
-                    }
-                })
-                .withFailureHandler(err => {
-                    hideLoading();
-                    showToast("Error Server: " + err.message, 'error');
-                })
-                .authenticateUser(u, p);
+        function ensureSupabaseReady() {
+            if (!sb) {
+                showToast("Supabase belum dikonfigurasi. Isi SUPABASE_URL dan SUPABASE_ANON_KEY di index.html.", 'error');
+                return false;
+            }
+            return true;
         }
 
-        function handleLogout() {
+        async function callRpc(fnName, params = undefined) {
+            if (!ensureSupabaseReady()) throw new Error('Supabase belum dikonfigurasi.');
+            const { data, error } = params !== undefined
+                ? await sb.rpc(fnName, params)
+                : await sb.rpc(fnName);
+            if (error) {
+                if (error.message && (error.message.includes('Sesi berakhir') || error.message.includes('JWT'))) {
+                    await forceLocalLogout();
+                }
+                throw new Error(error.message || 'Terjadi kesalahan pada Supabase.');
+            }
+            return data;
+        }
+
+        function getStatusBadge(status) {
+            const map = {
+                'WAITING_PROGRAM': { label: 'Menunggu Programmer', cls: 'bg-violet-50 text-violet-700 border-violet-200' },
+                'WAITING_WAREHOUSE': { label: 'Menunggu Warehouse', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+                'TOOLING_ISSUE': { label: 'Tooling Issue', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+                'OPEN': { label: 'OPEN (Siap)', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+                'FINISHED': { label: 'FINISHED', cls: 'bg-slate-100 text-slate-600 border-slate-200' }
+            };
+            const item = map[status] || { label: status, cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+            return `<span class="inline-block px-2 py-0.5 rounded-md border text-[9px] font-black uppercase tracking-wider ${item.cls}">${escHtml(item.label)}</span>`;
+        }
+
+        function getWhStatusBadge(status) {
+            const map = {
+                'TERSEDIA': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                'PARSIAL': 'bg-amber-50 text-amber-700 border-amber-200',
+                'TIDAK_TERSEDIA': 'bg-rose-50 text-rose-700 border-rose-200',
+                'PENDING': 'bg-slate-100 text-slate-600 border-slate-200'
+            };
+            const cls = map[status] || map['PENDING'];
+            return `<span class="inline-block px-2 py-0.5 rounded-md border text-[9px] font-black uppercase ${cls}">${escHtml(status || 'PENDING')}</span>`;
+        }
+
+        // =====================================================================
+        // AUTHENTIKASI & INISIALISASI SESI (SUPABASE AUTH)
+        // =====================================================================
+        function applyLoggedInUser(profile) {
+            currentUser = profile;
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('mainAppView').classList.remove('hidden');
+
+            document.getElementById('userNameDisplay').innerText = currentUser.nama;
+            document.getElementById('userRoleBadge').innerText = currentUser.role;
+
+            const isOperator = currentUser.role === 'Operator';
+            const canManageWO = currentUser.role === 'Admin' || currentUser.role === 'PPC';
+
+            ['tab-dashboard', 'tab-workorder', 'mob-tab-dashboard', 'mob-tab-workorder'].forEach(id => {
+                document.getElementById(id).classList.toggle('hidden', isOperator);
+            });
+            document.getElementById('btnOpenModalWO').classList.toggle('hidden', !canManageWO);
+
+            if (isOperator) {
+                document.getElementById('logOperatorName').value = currentUser.nama;
+                switchTab('inputlog');
+            } else {
+                switchTab('dashboard');
+            }
+        }
+
+        async function forceLocalLogout() {
             currentUser = null;
+            if (sb) {
+                try { await sb.auth.signOut(); } catch (_) {}
+            }
             document.getElementById('loginUser').value = "";
             document.getElementById('loginPass').value = "";
             document.getElementById('mainAppView').classList.add('hidden');
             document.getElementById('loginView').classList.remove('hidden');
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            if (!sb) {
+                document.getElementById('configWarningBanner').classList.remove('hidden');
+                return;
+            }
+            try {
+                const { data: { session } } = await sb.auth.getSession();
+                if (session) {
+                    showLoading("Memulihkan Sesi...");
+                    const profile = await callRpc('get_my_profile');
+                    hideLoading();
+                    if (profile && profile.role) {
+                        applyLoggedInUser(profile);
+                        await loadData();
+                    } else {
+                        await forceLocalLogout();
+                    }
+                }
+            } catch (err) {
+                hideLoading();
+                console.error(err);
+                await forceLocalLogout();
+            }
+        });
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            if (!ensureSupabaseReady()) return;
+
+            const rawUser = document.getElementById('loginUser').value.trim();
+            const password = document.getElementById('loginPass').value;
+            const email = rawUser.includes('@')
+                ? rawUser.toLowerCase()
+                : `${rawUser.toLowerCase()}@${AUTH_EMAIL_DOMAIN}`;
+
+            showLoading("Otentikasi Supabase...");
+            try {
+                const { error } = await sb.auth.signInWithPassword({ email, password });
+                if (error) {
+                    hideLoading();
+                    showToast("Username atau password salah. (" + error.message + ")", 'error');
+                    return;
+                }
+
+                const profile = await callRpc('get_my_profile');
+                if (!profile || !profile.role) {
+                    hideLoading();
+                    await forceLocalLogout();
+                    showToast("Akun ditemukan di Auth tetapi belum terdaftar di tabel profiles.", 'error');
+                    return;
+                }
+
+                applyLoggedInUser(profile);
+                hideLoading();
+                await loadData();
+                showToast("Selamat datang, " + profile.nama + "!");
+            } catch (err) {
+                hideLoading();
+                showToast("Error Login: " + err.message, 'error');
+            }
+        }
+
+        async function handleLogout() {
+            await forceLocalLogout();
             showToast("Sesi diakhiri.");
         }
 
+        // =====================================================================
+        // NAVIGASI TAB
+        // =====================================================================
         function switchTab(tabName) {
-            if (currentUser && currentUser.role === 'Operator') {
-                if (tabName === 'dashboard' || tabName === 'workorder') {
-                    showToast("Akses ditolak: Operator hanya dapat mengakses Input Log & Laporan.", 'error');
-                    return;
-                }
+            if (currentUser && currentUser.role === 'Operator' && (tabName === 'dashboard' || tabName === 'workorder')) {
+                showToast("Akses ditolak: Operator hanya dapat mengakses Input Log & Laporan.", 'error');
+                return;
             }
 
-            // Atur nama header
             const titles = {
                 'dashboard': 'Dashboard Kinerja Mesin & Operator',
-                'workorder': 'Manajemen Work Order (PPC)',
+                'workorder': 'Manajemen Work Order & Tooling',
                 'inputlog': 'Log Aktivitas Harian',
                 'finished': 'Rekapitulasi Laporan Produksi'
             };
-            document.getElementById('pageTitle').innerText = titles[tabName];
+            document.getElementById('pageTitle').innerText = titles[tabName] || 'Portal CNC';
 
-            // Sembunyikan semua konten
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-            
-            // Reset Sidebar Buttons Style
+
             document.querySelectorAll('#navMenu .tab-btn').forEach(el => {
                 el.classList.remove('bg-indigo-600', 'text-white', 'shadow-md', 'shadow-indigo-600/20');
                 el.classList.add('text-slate-400', 'hover:bg-slate-800', 'hover:text-white');
             });
 
-            // Reset Mobile Buttons Style
             document.querySelectorAll('.md\\:hidden .tab-btn').forEach(el => {
                 el.classList.remove('bg-indigo-500', 'text-white');
                 el.classList.add('text-slate-400', 'hover:bg-slate-800', 'hover:text-white');
             });
 
-            // Tampilkan yang dipilih
             document.getElementById('content-' + tabName).classList.remove('hidden');
-            
-            // Aktifkan style tombol (Desktop)
+
             const activeBtn = document.getElementById('tab-' + tabName);
             if (activeBtn) {
                 activeBtn.classList.remove('text-slate-400', 'hover:bg-slate-800', 'hover:text-white');
                 activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-md', 'shadow-indigo-600/20');
             }
-            
-            // Aktifkan style tombol (Mobile)
+
             const activeMobBtn = document.getElementById('mob-tab-' + tabName);
             if (activeMobBtn) {
                 activeMobBtn.classList.remove('text-slate-400', 'hover:bg-slate-800', 'hover:text-white');
                 activeMobBtn.classList.add('bg-indigo-500', 'text-white');
             }
 
-            // Eksekusi fungsi tab spesifik
             if (tabName === 'dashboard') renderDashboard();
-            if (tabName === 'workorder') renderOpenWOs();
+            if (tabName === 'workorder') renderActiveWOs();
             if (tabName === 'inputlog') populateWODropdown();
             if (tabName === 'finished') renderFinishedWOs();
         }
 
-        function loadData() {
-            showLoading("Mensinkronisasi Database...");
-            google.script.run
-                .withSuccessHandler(res => {
-                    hideLoading();
-                    if (res && res.success) {
-                        appData = res;
-                        refreshCurrentActiveTab();
-                    } else {
-                        showToast(res ? res.message : "Gagal memuat rekap data.", 'error');
-                    }
-                })
-                .withFailureHandler(err => {
-                    hideLoading();
-                    showToast("Gagal memuat data: " + err.message, 'error');
-                })
-                .getAppData();
+        // =====================================================================
+        // MUAT DATA DARI SUPABASE RPC get_app_data()
+        // =====================================================================
+        async function loadData() {
+            showLoading("Mensinkronisasi Supabase...");
+            try {
+                const res = await callRpc('get_app_data');
+                hideLoading();
+                if (res && res.success) {
+                    appData = {
+                        openWOs: res.openWOs || [],
+                        activeWOs: res.activeWOs || res.openWOs || [],
+                        finishedWOs: res.finishedWOs || [],
+                        logsData: res.logsData || []
+                    };
+                    refreshCurrentActiveTab();
+                } else {
+                    showToast(res ? res.message : "Gagal memuat rekap data.", 'error');
+                }
+            } catch (err) {
+                hideLoading();
+                showToast("Gagal memuat data: " + err.message, 'error');
+            }
         }
 
         function refreshCurrentActiveTab() {
             if (!document.getElementById('content-dashboard').classList.contains('hidden')) renderDashboard();
-            if (!document.getElementById('content-workorder').classList.contains('hidden')) renderOpenWOs();
+            if (!document.getElementById('content-workorder').classList.contains('hidden')) renderActiveWOs();
             if (!document.getElementById('content-inputlog').classList.contains('hidden')) populateWODropdown();
             if (!document.getElementById('content-finished').classList.contains('hidden')) renderFinishedWOs();
         }
 
+        // =====================================================================
+        // TAB 1: DASHBOARD
+        // =====================================================================
         function renderDashboard() {
             const selectedMonth = document.getElementById('dashboardMonthFilter').value;
 
@@ -800,7 +1073,7 @@
 
             let filteredFinishedWOs = appData.finishedWOs || [];
             if (selectedMonth) {
-                filteredFinishedWOs = appData.finishedWOs.filter(wo => {
+                filteredFinishedWOs = filteredFinishedWOs.filter(wo => {
                     if (!wo.finishedAt) return false;
                     const parts = wo.finishedAt.split('-');
                     return parts.length >= 2 && parts[1] === selectedMonth;
@@ -812,15 +1085,13 @@
             let totalDowntimeMin = 0;
             let totalQtyOk = 0;
 
-            // Hitung Total Qty OK HANYA dari WO yang sudah berstatus Selesai (Diselesaikan PPC)
             filteredFinishedWOs.forEach(wo => {
-                totalQtyOk += parseInt(wo.savedTotalQtyOk || wo.totalQtyOk || 0);
+                totalQtyOk += parseInt(wo.savedTotalQtyOk || 0, 10);
             });
 
             filteredLogs.forEach(lg => {
-                totalRunTimeMin += lg.totalActTime || 0;
-                totalDowntimeMin += lg.downtime || 0;
-                // qtyOk di sini dilewati agar tidak terjadi duplikasi penjumlahan
+                totalRunTimeMin += Number(lg.totalActTime || 0);
+                totalDowntimeMin += Number(lg.downtime || 0);
             });
 
             document.getElementById('statTotalFinished').innerText = totalFinished;
@@ -834,19 +1105,13 @@
             let cncDowntimeSummary = {};
 
             filteredLogs.forEach(lg => {
-                let op = lg.operator || "Unknown";
-                if (!opSummary[op]) opSummary[op] = 0;
-                opSummary[op] += lg.totalActTime || 0;
+                const op = lg.operator || "Unknown";
+                opSummary[op] = (opSummary[op] || 0) + Number(lg.totalActTime || 0);
+                opSetupSummary[op] = (opSetupSummary[op] || 0) + Number(lg.setup || 0);
 
-                if (!opSetupSummary[op]) opSetupSummary[op] = 0;
-                opSetupSummary[op] += lg.setup || 0;
-
-                let mesin = lg.mesin || "Unknown";
-                if (!machineRunSummary[mesin]) machineRunSummary[mesin] = 0;
-                machineRunSummary[mesin] += lg.runTimeOnly || 0;
-
-                if (!cncDowntimeSummary[mesin]) cncDowntimeSummary[mesin] = 0;
-                cncDowntimeSummary[mesin] += lg.downtime || 0;
+                const mesin = lg.mesin || "Unknown";
+                machineRunSummary[mesin] = (machineRunSummary[mesin] || 0) + Number(lg.runTimeOnly || 0);
+                cncDowntimeSummary[mesin] = (cncDowntimeSummary[mesin] || 0) + Number(lg.downtime || 0);
             });
 
             const operators = Object.keys(opSummary);
@@ -856,9 +1121,9 @@
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
-                scales: { 
+                scales: {
                     x: { grid: { display: false } },
-                    y: { border: { dash: [4, 4] }, grid: { color: '#f1f5f9' }, beginAtZero: true } 
+                    y: { border: { dash: [4, 4] }, grid: { color: '#f1f5f9' }, beginAtZero: true }
                 }
             };
 
@@ -879,20 +1144,15 @@
                 options: chartOptions
             });
 
-            let daysInMonth = 30;
-            if (selectedMonth) {
-                const yearNum = new Date().getFullYear();
-                daysInMonth = new Date(yearNum, Number(selectedMonth), 0).getDate();
-            } else {
-                const now = new Date();
-                daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-            }
-            const totalMonthlyMinutes = daysInMonth * 24 * 60; 
+            const now = new Date();
+            const daysInMonth = selectedMonth
+                ? new Date(now.getFullYear(), Number(selectedMonth), 0).getDate()
+                : new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+            const totalMonthlyMinutes = daysInMonth * 24 * 60;
 
             const machines = Object.keys(machineRunSummary);
             const machineRunPercentages = machines.map(m => {
-                const runMin = machineRunSummary[m];
-                const pct = totalMonthlyMinutes > 0 ? ((runMin / totalMonthlyMinutes) * 100) : 0;
+                const pct = totalMonthlyMinutes > 0 ? (machineRunSummary[m] / totalMonthlyMinutes) * 100 : 0;
                 return pct.toFixed(1);
             });
 
@@ -936,177 +1196,479 @@
                 options: chartOptions
             });
 
-            // ==========================================
-            // LOGIKA PERBAIKAN REKAP PERSENTASE OPERATOR (BULANAN)
-            // ==========================================
             const percentageTbody = document.getElementById('operatorPercentageTableBody');
             percentageTbody.innerHTML = '';
             const allOps = Object.keys(opSummary);
-            
-            // Perhitungan waktu kerja bulanan: 20 hari x 12 jam = 240 jam = 14.400 menit
-            const monthlyWorkMinutes = 14400; 
+            const monthlyWorkMinutes = 14400;
 
             if (allOps.length === 0) {
                 percentageTbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400 font-semibold italic">Belum ada data pengerjaan pada periode ini.</td></tr>`;
-            } else {
-                // Buat array dari data agar bisa diurutkan (Sort)
-                let operatorStats = allOps.map(opName => {
-                    return {
-                        name: opName,
-                        run: opSummary[opName],
-                        setup: opSetupSummary[opName] || 0
-                    };
-                });
-
-                // Urutkan berdasarkan Run Time (Produktif) tertinggi ke terendah
-                operatorStats.sort((a, b) => b.run - a.run);
-
-                operatorStats.forEach((op, index) => {
-                    const totalOpMinutes = op.run + op.setup;
-                    
-                    // Hitung persentase masing-masing komponen terhadap waktu bulanan
-                    const runPctRaw = monthlyWorkMinutes > 0 ? (op.run / monthlyWorkMinutes) * 100 : 0;
-                    const setupPctRaw = monthlyWorkMinutes > 0 ? (op.setup / monthlyWorkMinutes) * 100 : 0;
-                    
-                    const totalOpPctRaw = runPctRaw + setupPctRaw;
-                    
-                    // Logika Visual Stacked Bar (dibatasi 100% untuk UI)
-                    const displayRunPct = Math.min(runPctRaw, 100);
-                    const displaySetupPct = Math.min(setupPctRaw, 100);
-                    
-                    // Tanda untuk Ranking 1
-                    const rankIcon = index === 0 ? `<i class="fa-solid fa-trophy text-amber-400 ml-2" title="Produktivitas Tertinggi"></i>` : '';
-
-                    percentageTbody.innerHTML += `
-                        <tr class="hover:bg-slate-50 border-b border-slate-100 transition-colors">
-                            <td class="p-4 lg:px-6 font-bold text-slate-800 flex items-center">
-                                <div class="w-6 h-6 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs mr-3 font-black">${index + 1}</div>
-                                ${op.name} ${rankIcon}
-                            </td>
-                            <td class="p-4 text-center">
-                                <span class="block font-black text-indigo-600 text-base">${op.run} <span class="text-[10px] font-bold text-slate-400">min</span></span>
-                            </td>
-                            <td class="p-4 text-center">
-                                <span class="block font-black text-amber-600 text-base">${op.setup} <span class="text-[10px] font-bold text-slate-400">min</span></span>
-                            </td>
-                            <td class="p-4 text-center align-middle">
-                                <div class="w-full bg-slate-200 rounded-full h-1.5 flex overflow-hidden mb-1">
-                                    <div class="bg-indigo-500 h-1.5 rounded-full" style="width: ${displayRunPct}%"></div>
-                                </div>
-                                <span class="text-[10px] font-black text-indigo-600">${runPctRaw.toFixed(1)}%</span>
-                            </td>
-                            <td class="p-4 text-center align-middle">
-                                <div class="w-full bg-slate-200 rounded-full h-1.5 flex overflow-hidden mb-1">
-                                    <div class="bg-amber-400 h-1.5 rounded-full" style="width: ${displaySetupPct}%"></div>
-                                </div>
-                                <span class="text-[10px] font-black text-amber-600">${setupPctRaw.toFixed(1)}%</span>
-                            </td>
-                        </tr>
-                    `;
-                });
-            }
-        }
-
-        function renderOpenWOs() {
-            const tbody = document.getElementById('tableOpenWOTBody');
-            tbody.innerHTML = '';
-            document.getElementById('countOpenWO').innerText = appData.openWOs.length + " Aktif";
-
-            if (appData.openWOs.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400 font-semibold italic">Tidak ada Work Order aktif saat ini.</td></tr>`;
                 return;
             }
 
-            appData.openWOs.forEach(wo => {
-                const logsCount = wo.logs ? wo.logs.length : 0;
-                let actionButtons = `
-                    <button onclick="closeWO('${wo.id}', ${wo.savedTotalQtyOk || 0})" class="p-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-lg transition tooltip" title="Tutup / Selesai">
-                        <i class="fa-solid fa-check text-sm w-4 text-center"></i>
-                    </button>
-                `;
-                if (currentUser && (currentUser.role === 'Admin' || currentUser.role === 'PPC')) {
-                    actionButtons += `
-                        <button onclick="deleteWO('${wo.id}')" class="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition tooltip" title="Hapus WO">
-                            <i class="fa-solid fa-trash text-sm w-4 text-center"></i>
-                        </button>
-                    `;
-                }
+            const operatorStats = allOps
+                .map(opName => ({ name: opName, run: opSummary[opName], setup: opSetupSummary[opName] || 0 }))
+                .sort((a, b) => b.run - a.run);
 
-                tbody.innerHTML += `
-                    <tr class="hover:bg-slate-50 transition border-b border-slate-100">
-                        <td class="p-4 font-black text-indigo-600 text-xs">${wo.id}</td>
-                        <td class="p-4">
-                            <span class="text-[9px] uppercase text-slate-400 font-black tracking-wider mb-1 block">${wo.shift}</span>
-                            <span class="block text-xs font-bold text-slate-700 mb-0.5" title="Plan Mulai"><i class="fa-solid fa-play text-indigo-400 text-[10px] w-3"></i> ${wo.tgl}</span>
-                            <span class="block text-xs font-bold text-slate-700" title="Plan Selesai"><i class="fa-solid fa-flag-checkered text-emerald-500 text-[10px] w-3"></i> ${wo.tanggalSelesai || wo.tglSelesai || '-'}</span>
+            operatorStats.forEach((op, index) => {
+                const runPctRaw = (op.run / monthlyWorkMinutes) * 100;
+                const setupPctRaw = (op.setup / monthlyWorkMinutes) * 100;
+                const displayRunPct = Math.min(runPctRaw, 100);
+                const displaySetupPct = Math.min(setupPctRaw, 100);
+                const rankIcon = index === 0 ? `<i class="fa-solid fa-trophy text-amber-400 ml-2" title="Produktivitas Tertinggi"></i>` : '';
+
+                percentageTbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 border-b border-slate-100 transition-colors">
+                        <td class="p-4 lg:px-6 font-bold text-slate-800 flex items-center">
+                            <div class="w-6 h-6 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs mr-3 font-black">${index + 1}</div>
+                            ${escHtml(op.name)} ${rankIcon}
                         </td>
-                        <td class="p-4 text-slate-700 font-bold text-xs">${wo.mesin}</td>
-                        <td class="p-4 font-bold text-slate-800 text-sm">${wo.part}</td>
-                        <td class="p-4 text-center font-black text-slate-700">${wo.qtyTarget}</td>
-                        <td class="p-4 text-center text-xs font-bold text-slate-500">${wo.targetTotalTime}m</td>
                         <td class="p-4 text-center">
-                            <button onclick='openLogsModal(${JSON.stringify(wo)})' class="px-3 py-1.5 bg-indigo-50 border border-indigo-100 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-lg transition cursor-pointer flex items-center gap-1.5 mx-auto">
-                                <i class="fa-regular fa-folder-open"></i> Log (${logsCount})
-                            </button>
+                            <span class="block font-black text-indigo-600 text-base">${formatNum(op.run)} <span class="text-[10px] font-bold text-slate-400">min</span></span>
                         </td>
-                        <td class="p-4 text-center flex items-center justify-center gap-1.5">
-                            ${actionButtons}
+                        <td class="p-4 text-center">
+                            <span class="block font-black text-amber-600 text-base">${formatNum(op.setup)} <span class="text-[10px] font-bold text-slate-400">min</span></span>
+                        </td>
+                        <td class="p-4 text-center align-middle">
+                            <div class="w-full bg-slate-200 rounded-full h-1.5 flex overflow-hidden mb-1">
+                                <div class="bg-indigo-500 h-1.5 rounded-full" style="width: ${displayRunPct}%"></div>
+                            </div>
+                            <span class="text-[10px] font-black text-indigo-600">${runPctRaw.toFixed(1)}%</span>
+                        </td>
+                        <td class="p-4 text-center align-middle">
+                            <div class="w-full bg-slate-200 rounded-full h-1.5 flex overflow-hidden mb-1">
+                                <div class="bg-amber-400 h-1.5 rounded-full" style="width: ${displaySetupPct}%"></div>
+                            </div>
+                            <span class="text-[10px] font-black text-amber-600">${setupPctRaw.toFixed(1)}%</span>
                         </td>
                     </tr>
                 `;
             });
         }
 
-        function populateWODropdown() {
-            const select = document.getElementById('logWoId');
-            select.innerHTML = '<option value="">-- Pilih Work Order OPEN --</option>';
-            appData.openWOs.forEach(wo => {
-                select.innerHTML += `<option value="${wo.id}">${wo.id} - ${wo.part} (Mesin: ${wo.mesin})</option>`;
+        // =====================================================================
+        // TAB 2: WORK ORDER AKTIF & ALUR TOOLING
+        // =====================================================================
+        function renderActiveWOs() {
+            const tbody = document.getElementById('tableOpenWOTBody');
+            tbody.innerHTML = '';
+            const filter = document.getElementById('woStatusFilter').value;
+            const list = (appData.activeWOs || []).filter(w => !filter || w.status === filter);
+
+            document.getElementById('countOpenWO').innerText = list.length + " Aktif";
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400 font-semibold italic">Tidak ada Work Order aktif pada filter ini.</td></tr>`;
+                return;
+            }
+
+            const role = currentUser ? currentUser.role : '';
+            const canPPC = role === 'Admin' || role === 'PPC';
+            const canProg = role === 'Admin' || role === 'Programmer';
+            const canWh = role === 'Admin' || role === 'Warehouse';
+
+            list.forEach(wo => {
+                const logsCount = (wo.logs || []).length;
+                const toolsCount = (wo.tools || []).length;
+                const safeId = escHtml(wo.id);
+                let btns = '';
+
+                if (canProg && (wo.status === 'WAITING_PROGRAM' || wo.status === 'TOOLING_ISSUE')) {
+                    btns += `<button data-action="prog" data-id="${safeId}" class="px-2.5 py-1.5 bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 rounded-lg text-[10px] font-black uppercase transition cursor-pointer" title="Input / Revisi Tooling">
+                        <i class="fa-solid fa-wrench mr-1"></i> Tooling
+                    </button>`;
+                }
+                if (canWh && wo.status === 'WAITING_WAREHOUSE') {
+                    btns += `<button data-action="wh" data-id="${safeId}" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg text-[10px] font-black uppercase transition cursor-pointer" title="Verifikasi Tooling">
+                        <i class="fa-solid fa-clipboard-check mr-1"></i> Cek WH
+                    </button>`;
+                }
+                if (canPPC && wo.status === 'TOOLING_ISSUE') {
+                    btns += `<button data-action="override" data-id="${safeId}" class="p-2 bg-orange-50 hover:bg-orange-100 text-orange-600 rounded-lg transition cursor-pointer" title="Override ke OPEN">
+                        <i class="fa-solid fa-forward text-xs w-4 text-center"></i>
+                    </button>`;
+                }
+                if (canPPC && wo.status === 'OPEN') {
+                    btns += `<button data-action="close" data-id="${safeId}" class="p-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-lg transition cursor-pointer" title="Tutup / Selesai">
+                        <i class="fa-solid fa-check text-sm w-4 text-center"></i>
+                    </button>`;
+                }
+                if (canPPC) {
+                    btns += `<button data-action="edit" data-id="${safeId}" class="p-2 bg-sky-50 hover:bg-sky-100 text-sky-600 rounded-lg transition cursor-pointer" title="Edit WO">
+                        <i class="fa-solid fa-pen text-xs w-4 text-center"></i>
+                    </button>`;
+                    btns += `<button data-action="delete" data-id="${safeId}" class="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition cursor-pointer" title="Hapus WO">
+                        <i class="fa-solid fa-trash text-xs w-4 text-center"></i>
+                    </button>`;
+                }
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition border-b border-slate-100">
+                        <td class="p-4 space-y-1">
+                            <span class="block font-black text-indigo-600 text-xs">${safeId}</span>
+                            ${getStatusBadge(wo.status)}
+                        </td>
+                        <td class="p-4">
+                            <span class="text-[9px] uppercase text-slate-400 font-black tracking-wider mb-1 block">${escHtml(wo.shift)}</span>
+                            <span class="block text-xs font-bold text-slate-700 mb-0.5" title="Plan Mulai"><i class="fa-solid fa-play text-indigo-400 text-[10px] w-3"></i> ${escHtml(wo.tgl)}</span>
+                            <span class="block text-xs font-bold text-slate-700" title="Plan Selesai"><i class="fa-solid fa-flag-checkered text-emerald-500 text-[10px] w-3"></i> ${escHtml(wo.tanggalSelesai || '-')}</span>
+                        </td>
+                        <td class="p-4 text-slate-700 font-bold text-xs">${escHtml(wo.mesin)}</td>
+                        <td class="p-4 font-bold text-slate-800 text-sm">${escHtml(wo.part)}</td>
+                        <td class="p-4 text-center font-black text-slate-700">${escHtml(wo.qtyTarget)}</td>
+                        <td class="p-4 text-center text-xs font-bold text-slate-500">${formatNum(wo.targetTotalTime)}m</td>
+                        <td class="p-4 text-center">
+                            <button data-action="logs" data-id="${safeId}" class="px-3 py-1.5 bg-indigo-50 border border-indigo-100 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-lg transition cursor-pointer inline-flex items-center gap-1.5">
+                                <i class="fa-regular fa-folder-open"></i> Log (${logsCount})${toolsCount ? ` · Tool (${toolsCount})` : ''}
+                            </button>
+                        </td>
+                        <td class="p-4 text-center">
+                            <div class="flex flex-wrap items-center justify-center gap-1.5">${btns || '<span class="text-[10px] text-slate-400">-</span>'}</div>
+                        </td>
+                    </tr>
+                `;
             });
         }
 
-        function openModalWO() {
+        // Event delegation for action buttons (prevents quote/XSS issues in onclick)
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action][data-id]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = btn.dataset.id;
+            const wo = findWOById(id);
+            if (!wo) return;
+
+            if (action === 'logs') openLogsModal(wo);
+            else if (action === 'print') printSpecificWO(wo);
+            else if (action === 'edit') openModalWO(wo);
+            else if (action === 'close') closeWO(wo.id, wo.savedTotalQtyOk || 0, wo.savedTotalQtyNg || 0, wo.catatanNg || '');
+            else if (action === 'delete') deleteWO(wo.id);
+            else if (action === 'prog') openProgrammerModal(wo);
+            else if (action === 'wh') openWarehouseModal(wo);
+            else if (action === 'override') openOverrideModal(wo);
+        });
+
+        function populateWODropdown() {
+            const select = document.getElementById('logWoId');
+            select.innerHTML = '<option value="">-- Pilih Work Order OPEN --</option>';
+            (appData.openWOs || []).forEach(wo => {
+                const opt = document.createElement('option');
+                opt.value = wo.id;
+                opt.textContent = `${wo.id} - ${wo.part} (Mesin: ${wo.mesin})`;
+                select.appendChild(opt);
+            });
+        }
+
+        // =====================================================================
+        // CREATE / EDIT WORK ORDER (PPC / Admin)
+        // =====================================================================
+        function openModalWO(wo = null) {
+            editingWOId = wo ? wo.id : null;
+            document.getElementById('formCreateWO').reset();
+
+            const idInput = document.getElementById('woCustomId');
+            if (wo) {
+                document.getElementById('modalWOTitle').innerText = `Edit Work Order: ${wo.id}`;
+                document.getElementById('btnSubmitWO').innerText = 'Simpan Perubahan';
+                idInput.value = wo.id;
+                idInput.disabled = true;
+                document.getElementById('woTanggal').value = wo.tgl || '';
+                document.getElementById('woTanggalSelesai').value = wo.tanggalSelesai || '';
+                document.getElementById('woShift').value = wo.shift || 'Shift 1';
+                document.getElementById('woMesin').value = wo.mesin === '-' ? '' : (wo.mesin || '');
+                document.getElementById('woPart').value = wo.part || '';
+                document.getElementById('woQtyTarget').value = wo.qtyTarget || 1;
+                document.getElementById('woCycleTime').value = wo.stdCycleTime ?? 0;
+                document.getElementById('woEditWarning').classList.toggle('hidden', !(wo.tools && wo.tools.length > 0));
+            } else {
+                document.getElementById('modalWOTitle').innerText = 'Terbitkan WO Baru';
+                document.getElementById('btnSubmitWO').innerText = 'Terbitkan';
+                idInput.disabled = false;
+                document.getElementById('woEditWarning').classList.add('hidden');
+            }
             document.getElementById('modalWO').classList.remove('hidden');
         }
 
         function closeModalWO() {
+            editingWOId = null;
             document.getElementById('modalWO').classList.add('hidden');
         }
 
-        function handleCreateWO(e) {
+        async function handleSaveWO(e) {
             e.preventDefault();
             const payload = {
-                customId: document.getElementById('woCustomId').value.trim(),
                 tanggal: document.getElementById('woTanggal').value,
                 tanggalSelesai: document.getElementById('woTanggalSelesai').value,
                 shift: document.getElementById('woShift').value,
                 mesin: document.getElementById('woMesin').value.trim(),
-                part: document.getElementById('woPart').value,
-                qtyTarget: document.getElementById('woQtyTarget').value,
-                cycleTime: document.getElementById('woCycleTime').value
+                part: document.getElementById('woPart').value.trim(),
+                qtyTarget: Number(document.getElementById('woQtyTarget').value),
+                cycleTime: Number(document.getElementById('woCycleTime').value)
             };
 
-            showLoading("Menerbitkan WO Baru...");
-            google.script.run
-                .withSuccessHandler(res => {
-                    hideLoading();
-                    if (res && res.success) {
-                        showToast(res.message);
-                        closeModalWO();
-                        document.getElementById('formCreateWO').reset();
-                        loadData();
-                    } else {
-                        showToast(res ? res.message : "Gagal membuat WO.", 'error');
-                    }
-                })
-                .withFailureHandler(err => {
-                    hideLoading();
-                    showToast("Error: " + err.message, 'error');
-                })
-                .createWorkOrder(payload);
+            const isEdit = Boolean(editingWOId);
+            if (isEdit) {
+                payload.idOrder = editingWOId;
+            } else {
+                payload.customId = document.getElementById('woCustomId').value.trim();
+            }
+
+            showLoading(isEdit ? "Memperbarui Work Order..." : "Menerbitkan WO Baru...");
+            try {
+                const res = await callRpc(isEdit ? 'update_work_order' : 'create_work_order', { p: payload });
+                hideLoading();
+                if (res && res.success) {
+                    showToast(res.message);
+                    closeModalWO();
+                    document.getElementById('formCreateWO').reset();
+                    await loadData();
+                    if (!isEdit) switchTab('workorder');
+                } else {
+                    showToast(res ? res.message : "Gagal menyimpan WO.", 'error');
+                }
+            } catch (err) {
+                hideLoading();
+                showToast("Error: " + err.message, 'error');
+            }
         }
 
-        function handleLogSubmit(e) {
+        // =====================================================================
+        // TOOLING: PROGRAMMER
+        // =====================================================================
+        function openProgrammerModal(wo) {
+            pendingProgWOId = wo.id;
+            document.getElementById('progToolingSubtitle').innerText = `${wo.id} | ${wo.part} (${wo.mesin})`;
+            document.getElementById('progCycleTime').value = wo.progCycleTime !== '' && wo.progCycleTime != null ? wo.progCycleTime : '';
+            document.getElementById('progReadyCheck').checked = Boolean(wo.programReady);
+
+            const container = document.getElementById('progToolRowsContainer');
+            container.innerHTML = '';
+            progRowCounter = 0;
+
+            if (wo.tools && wo.tools.length > 0) {
+                wo.tools.forEach(t => addProgrammerToolRow(t));
+            } else {
+                addProgrammerToolRow();
+            }
+            document.getElementById('modalProgrammerTooling').classList.remove('hidden');
+        }
+
+        function closeProgrammerModal() {
+            pendingProgWOId = null;
+            document.getElementById('modalProgrammerTooling').classList.add('hidden');
+        }
+
+        function addProgrammerToolRow(item = null) {
+            progRowCounter++;
+            const rowId = `prog-row-${progRowCounter}`;
+            const div = document.createElement('div');
+            div.id = rowId;
+            div.className = 'prog-tool-row bg-white p-4 rounded-2xl border border-slate-200 space-y-3';
+            div.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-black uppercase tracking-widest text-violet-600">Item Tooling #${progRowCounter}</span>
+                    <button type="button" onclick="this.closest('.prog-tool-row').remove()" class="text-rose-500 hover:text-rose-700 text-xs font-bold cursor-pointer">
+                        <i class="fa-solid fa-trash"></i> Hapus
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <input type="text" data-field="tahap" value="${escHtml(item ? item.tahap : '')}" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-violet-500" placeholder="Tahap Proses (Cth: OP 10)">
+                    <input type="text" data-field="noTool" value="${escHtml(item ? item.noTool : '')}" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-violet-500" placeholder="No. Tool (Cth: T01)">
+                    <input type="text" data-field="spesifikasi" value="${escHtml(item ? item.spesifikasi : '')}" required class="sm:col-span-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-violet-500" placeholder="Spesifikasi Tool *">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <input type="text" data-field="holder" value="${escHtml(item ? item.holder : '')}" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-violet-500" placeholder="Holder / Adaptor">
+                    <input type="number" data-field="qty" min="1" value="${escHtml(item ? item.qtyReq : 1)}" required class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-violet-500" placeholder="Qty *">
+                    <input type="text" data-field="catatan" value="${escHtml(item ? item.catatanProg : '')}" class="sm:col-span-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-violet-500" placeholder="Catatan Programmer">
+                </div>
+            `;
+            document.getElementById('progToolRowsContainer').appendChild(div);
+        }
+
+        async function submitProgrammerTooling(e) {
+            e.preventDefault();
+            if (!pendingProgWOId) return;
+
+            const rows = Array.from(document.querySelectorAll('#progToolRowsContainer .prog-tool-row'));
+            if (rows.length === 0) {
+                showToast('Minimal 1 item tooling harus ditambahkan.', 'error');
+                return;
+            }
+
+            const items = rows.map(row => ({
+                tahap: row.querySelector('[data-field="tahap"]').value.trim(),
+                noTool: row.querySelector('[data-field="noTool"]').value.trim(),
+                spesifikasi: row.querySelector('[data-field="spesifikasi"]').value.trim(),
+                holder: row.querySelector('[data-field="holder"]').value.trim(),
+                qty: Number(row.querySelector('[data-field="qty"]').value),
+                catatan: row.querySelector('[data-field="catatan"]').value.trim()
+            }));
+
+            const payload = {
+                idOrder: pendingProgWOId,
+                programReady: document.getElementById('progReadyCheck').checked,
+                progCycleTime: document.getElementById('progCycleTime').value,
+                items
+            };
+
+            showLoading("Menyimpan Daftar Tooling...");
+            try {
+                const res = await callRpc('save_programmer_tooling', { p: payload });
+                hideLoading();
+                if (res && res.success) {
+                    showToast(res.message);
+                    closeProgrammerModal();
+                    await loadData();
+                } else {
+                    showToast(res ? res.message : "Gagal menyimpan tooling.", 'error');
+                }
+            } catch (err) {
+                hideLoading();
+                showToast("Error: " + err.message, 'error');
+            }
+        }
+
+        // =====================================================================
+        // TOOLING: WAREHOUSE
+        // =====================================================================
+        function openWarehouseModal(wo) {
+            pendingWhWOId = wo.id;
+            document.getElementById('whCheckSubtitle').innerText = `${wo.id} | ${wo.part} (${wo.mesin})`;
+            const container = document.getElementById('whCheckItemsContainer');
+            container.innerHTML = '';
+
+            const tools = wo.tools || [];
+            if (tools.length === 0) {
+                container.innerHTML = `<div class="p-6 text-center text-slate-400 font-semibold italic">WO ini belum memiliki item tooling.</div>`;
+            } else {
+                tools.forEach((t, idx) => {
+                    const div = document.createElement('div');
+                    div.className = 'wh-check-row bg-white p-4 rounded-2xl border border-slate-200 space-y-3';
+                    div.dataset.itemId = t.idItem;
+                    div.dataset.qtyReq = t.qtyReq;
+                    div.innerHTML = `
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-black text-amber-600 uppercase tracking-widest">#${idx + 1} ${escHtml(t.tahap || '')} ${escHtml(t.noTool || '')}</span>
+                                <p class="text-sm font-black text-slate-800">${escHtml(t.spesifikasi)}</p>
+                                <p class="text-[11px] text-slate-500">Holder: ${escHtml(t.holder || '-')} | Qty Diminta: <b>${escHtml(t.qtyReq)}</b> ${t.catatanProg ? `| Cat. Prog: ${escHtml(t.catatanProg)}` : ''}</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <select data-field="status" onchange="handleWhStatusChange(this)" required class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer">
+                                <option value="TERSEDIA">TERSEDIA</option>
+                                <option value="PARSIAL">PARSIAL</option>
+                                <option value="TIDAK_TERSEDIA">TIDAK TERSEDIA</option>
+                            </select>
+                            <input type="number" data-field="qtyReady" min="0" value="${escHtml(t.qtyReq)}" disabled class="px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500" placeholder="Qty Ready">
+                            <input type="text" data-field="catatan" class="sm:col-span-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500" placeholder="Catatan Warehouse (wajib jika Parsial / Tidak Tersedia)">
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+            }
+            document.getElementById('modalWarehouseCheck').classList.remove('hidden');
+        }
+
+        function handleWhStatusChange(selectEl) {
+            const row = selectEl.closest('.wh-check-row');
+            const qtyInput = row.querySelector('[data-field="qtyReady"]');
+            const noteInput = row.querySelector('[data-field="catatan"]');
+            const qtyReq = Number(row.dataset.qtyReq || 0);
+
+            if (selectEl.value === 'TERSEDIA') {
+                qtyInput.value = qtyReq;
+                qtyInput.disabled = true;
+                qtyInput.classList.add('bg-slate-100');
+                noteInput.required = false;
+            } else if (selectEl.value === 'TIDAK_TERSEDIA') {
+                qtyInput.value = 0;
+                qtyInput.disabled = true;
+                qtyInput.classList.add('bg-slate-100');
+                noteInput.required = true;
+            } else {
+                qtyInput.disabled = false;
+                qtyInput.classList.remove('bg-slate-100');
+                noteInput.required = true;
+            }
+        }
+
+        function closeWarehouseModal() {
+            pendingWhWOId = null;
+            document.getElementById('modalWarehouseCheck').classList.add('hidden');
+        }
+
+        async function submitWarehouseCheck(e) {
+            e.preventDefault();
+            if (!pendingWhWOId) return;
+
+            const rows = Array.from(document.querySelectorAll('#whCheckItemsContainer .wh-check-row'));
+            const checks = rows.map(row => ({
+                idItem: row.dataset.itemId,
+                status: row.querySelector('[data-field="status"]').value,
+                qtyReady: row.querySelector('[data-field="qtyReady"]').value,
+                catatan: row.querySelector('[data-field="catatan"]').value.trim()
+            }));
+
+            showLoading("Menyimpan Verifikasi Warehouse...");
+            try {
+                const res = await callRpc('submit_warehouse_check', { p: { idOrder: pendingWhWOId, checks } });
+                hideLoading();
+                if (res && res.success) {
+                    showToast(res.message);
+                    closeWarehouseModal();
+                    await loadData();
+                } else {
+                    showToast(res ? res.message : "Gagal menyimpan verifikasi.", 'error');
+                }
+            } catch (err) {
+                hideLoading();
+                showToast("Error: " + err.message, 'error');
+            }
+        }
+
+        // =====================================================================
+        // OVERRIDE TOOLING ISSUE (PPC / Admin)
+        // =====================================================================
+        function openOverrideModal(wo) {
+            pendingOverrideWOId = wo.id;
+            document.getElementById('overrideWOIdDisplay').innerText = wo.id;
+            document.getElementById('overrideNoteInput').value = '';
+            document.getElementById('modalOverrideWO').classList.remove('hidden');
+        }
+
+        function closeOverrideModal() {
+            pendingOverrideWOId = null;
+            document.getElementById('modalOverrideWO').classList.add('hidden');
+        }
+
+        async function submitOverrideWO(e) {
+            e.preventDefault();
+            if (!pendingOverrideWOId) return;
+            const note = document.getElementById('overrideNoteInput').value.trim();
+
+            showLoading("Memproses Override...");
+            try {
+                const res = await callRpc('override_tooling_status', { p_id: pendingOverrideWOId, p_note: note });
+                hideLoading();
+                if (res && res.success) {
+                    showToast(res.message);
+                    closeOverrideModal();
+                    await loadData();
+                } else {
+                    showToast(res ? res.message : "Gagal override WO.", 'error');
+                }
+            } catch (err) {
+                hideLoading();
+                showToast("Error: " + err.message, 'error');
+            }
+        }
+
+        // =====================================================================
+        // INPUT LOG PRODUKSI (Operator / Admin)
+        // =====================================================================
+        async function handleLogSubmit(e) {
             e.preventDefault();
             const payload = {
                 idOrder: document.getElementById('logWoId').value,
@@ -1126,78 +1688,93 @@
                 keterangan: document.getElementById('logKet').value.trim()
             };
 
-            showLoading("Menyimpan Aktivitas...");
-            google.script.run
-                .withSuccessHandler(res => {
-                    hideLoading();
-                    if (res && res.success) {
-                        showToast(res.message);
-                        document.getElementById('logForm').reset();
-                        if (currentUser && currentUser.role === 'Operator') {
-                            document.getElementById('logOperatorName').value = currentUser.nama;
-                        }
-                        loadData();
-                        switchTab('finished');
-                    } else {
-                        showToast(res ? res.message : "Gagal menyimpan log.", 'error');
+            showLoading("Menyimpan Log ke Supabase...");
+            try {
+                const res = await callRpc('add_activity_log', { p: payload });
+                hideLoading();
+                if (res && res.success) {
+                    showToast(res.message);
+                    document.getElementById('logForm').reset();
+                    if (currentUser && currentUser.role === 'Operator') {
+                        document.getElementById('logOperatorName').value = currentUser.nama;
                     }
-                })
-                .withFailureHandler(err => {
-                    hideLoading();
-                    showToast("Error: " + err.message, 'error');
-                })
-                .addActivityLog(payload);
+                    await loadData();
+                } else {
+                    showToast(res ? res.message : "Gagal menyimpan log.", 'error');
+                }
+            } catch (err) {
+                hideLoading();
+                showToast("Error: " + err.message, 'error');
+            }
         }
 
-        // FUNGSI BARU UNTUK MODAL SELESAI WO
-        function closeWO(idOrder, currentFinalQty) {
+        // =====================================================================
+        // SELESAIKAN & HAPUS WO (PPC / Admin)
+        // =====================================================================
+        function toggleNgNoteRequired() {
+            const ngVal = parseInt(document.getElementById('closeWOQtyNgInput').value || '0', 10);
+            const needNote = ngVal > 0;
+            document.getElementById('closeWONoteInput').required = needNote;
+            document.getElementById('closeWONgRequiredMark').classList.toggle('hidden', !needNote);
+        }
+
+        function closeWO(idOrder, currentFinalQty, currentFinalNg = 0, currentNote = '') {
             pendingCloseWOId = idOrder;
             document.getElementById('closeWOIdDisplay').innerText = idOrder;
             document.getElementById('closeWOQtyInput').value = currentFinalQty || "";
+            document.getElementById('closeWOQtyNgInput').value = currentFinalNg || 0;
+            document.getElementById('closeWONoteInput').value = currentNote || "";
+            toggleNgNoteRequired();
             document.getElementById('modalCloseWO').classList.remove('hidden');
-            
-            // Auto-fokus ke input form setelah modal terbuka
             setTimeout(() => document.getElementById('closeWOQtyInput').focus(), 100);
         }
 
         function hideCloseWOModal() {
             document.getElementById('modalCloseWO').classList.add('hidden');
             pendingCloseWOId = null;
-            document.getElementById('closeWOQtyInput').value = "";
         }
 
-        function submitCloseWO(e) {
+        async function submitCloseWO(e) {
             e.preventDefault();
             if (!pendingCloseWOId) return;
 
-            let finalQty = parseInt(document.getElementById('closeWOQtyInput').value);
+            const finalQty = parseInt(document.getElementById('closeWOQtyInput').value, 10);
+            const finalNg = parseInt(document.getElementById('closeWOQtyNgInput').value || '0', 10);
+            const note = document.getElementById('closeWONoteInput').value.trim();
+
             if (isNaN(finalQty) || finalQty < 0) {
                 showToast("Total Qty OK harus berupa angka valid.", 'error');
                 return;
             }
+            if (finalNg > 0 && !note) {
+                showToast("Catatan NG wajib diisi jika ada barang NG.", 'error');
+                return;
+            }
 
             const idOrder = pendingCloseWOId;
-            hideCloseWOModal(); // Tutup modal
+            hideCloseWOModal();
 
             showLoading("Menyelesaikan Order...");
-            google.script.run
-                .withSuccessHandler(res => {
-                    hideLoading();
-                    if (res && res.success) {
-                        showToast(res.message);
-                        loadData();
-                    } else {
-                        showToast(res ? res.message : "Gagal menutup WO.", 'error');
-                    }
-                })
-                .withFailureHandler(err => {
-                    hideLoading();
-                    showToast("Error: " + err.message, 'error');
-                })
-                .closeWorkOrder(idOrder, finalQty);
+            try {
+                const res = await callRpc('close_work_order', {
+                    p_id: idOrder,
+                    p_ok: finalQty,
+                    p_ng: finalNg,
+                    p_note: note
+                });
+                hideLoading();
+                if (res && res.success) {
+                    showToast(res.message);
+                    await loadData();
+                } else {
+                    showToast(res ? res.message : "Gagal menutup WO.", 'error');
+                }
+            } catch (err) {
+                hideLoading();
+                showToast("Error: " + err.message, 'error');
+            }
         }
 
-        // FUNGSI BARU UNTUK MODAL HAPUS WO
         function deleteWO(idOrder) {
             pendingDeleteWOId = idOrder;
             document.getElementById('deleteWOIdDisplay').innerText = idOrder;
@@ -1209,36 +1786,36 @@
             pendingDeleteWOId = null;
         }
 
-        function submitDeleteWO() {
+        async function submitDeleteWO() {
             if (!pendingDeleteWOId) return;
             const idOrder = pendingDeleteWOId;
             hideDeleteWOModal();
 
             showLoading("Menghapus Data...");
-            google.script.run
-                .withSuccessHandler(res => {
-                    hideLoading();
-                    if (res && res.success) {
-                        showToast(res.message);
-                        loadData();
-                    } else {
-                        showToast(res ? res.message : "Gagal menghapus WO.", 'error');
-                    }
-                })
-                .withFailureHandler(err => {
-                    hideLoading();
-                    showToast("Error: " + err.message, 'error');
-         
-                })
-                .deleteWorkOrder(idOrder);
+            try {
+                const res = await callRpc('delete_work_order', { p_id: idOrder });
+                hideLoading();
+                if (res && res.success) {
+                    showToast(res.message);
+                    await loadData();
+                } else {
+                    showToast(res ? res.message : "Gagal menghapus WO.", 'error');
+                }
+            } catch (err) {
+                hideLoading();
+                showToast("Error: " + err.message, 'error');
+            }
         }
 
+        // =====================================================================
+        // TAB 4: LAPORAN SELESAI
+        // =====================================================================
         function renderFinishedWOs() {
             const tbody = document.getElementById('tableFinishedWOTBody');
             tbody.innerHTML = '';
             const mFilter = document.getElementById('filterMonth').value;
 
-            let filtered = appData.finishedWOs;
+            let filtered = appData.finishedWOs || [];
             if (mFilter) {
                 filtered = filtered.filter(wo => {
                     if (!wo.finishedAt) return false;
@@ -1253,30 +1830,18 @@
             }
 
             filtered.forEach(wo => {
+                const safeId = escHtml(wo.id);
                 const diffClass = wo.selisih >= 0 ? 'text-emerald-600 bg-emerald-50 border border-emerald-100' : 'text-rose-600 bg-rose-50 border border-rose-100';
                 const diffSign = wo.selisih >= 0 ? 'Efisiensi +' : 'Over time ';
-                
-                // LOGIKA CEK JADWAL TEPAT WAKTU ATAU TERLAMBAT
-                let targetDateStr = wo.tanggalSelesai || wo.tglSelesai || wo.tgl;
+
+                let targetDateStr = wo.tanggalSelesai || wo.tgl;
                 let scheduleBadge = '';
-                
                 if (targetDateStr && wo.finishedAt) {
                     let plan = new Date(targetDateStr);
                     let actual = new Date(wo.finishedAt.split(' ')[0]);
-                    
-                    // Fallback parsing jika formatnya DD-MM-YYYY
-                    if (isNaN(plan)) {
-                        let p = targetDateStr.split('-');
-                        if(p.length === 3 && p[0].length === 2) plan = new Date(`${p[2]}-${p[1]}-${p[0]}`);
-                    }
-                    if (isNaN(actual)) {
-                        let a = wo.finishedAt.split(' ')[0].split('-');
-                        if(a.length === 3 && a[0].length === 2) actual = new Date(`${a[2]}-${a[1]}-${a[0]}`);
-                    }
-                    
                     if (!isNaN(plan) && !isNaN(actual)) {
-                        plan.setHours(0,0,0,0);
-                        actual.setHours(0,0,0,0);
+                        plan.setHours(0, 0, 0, 0);
+                        actual.setHours(0, 0, 0, 0);
                         if (actual <= plan) {
                             scheduleBadge = `<span class="mt-1.5 block w-max px-2 py-0.5 rounded text-[9px] font-black text-emerald-600 bg-emerald-100 border border-emerald-200 shadow-sm"><i class="fa-solid fa-check mr-0.5"></i> Tepat Waktu</span>`;
                         } else {
@@ -1284,42 +1849,92 @@
                         }
                     }
                 }
-                
+
+                const ngBadge = (wo.savedTotalQtyNg || 0) > 0
+                    ? `<span class="block text-[10px] font-bold text-rose-500" title="${escHtml(wo.catatanNg || '')}">NG: ${wo.savedTotalQtyNg}</span>`
+                    : '';
+
                 tbody.innerHTML += `
                     <tr class="hover:bg-slate-50 transition border-b border-slate-100">
                         <td class="p-4">
-                            <span class="block font-black text-slate-800 text-xs">${wo.id}</span>
-                            <span class="text-[10px] text-slate-400 font-bold" title="Waktu Selesai Aktual">Act: ${wo.finishedAt || '-'}</span>
+                            <span class="block font-black text-slate-800 text-xs">${safeId}</span>
+                            <span class="text-[10px] text-slate-400 font-bold" title="Waktu Selesai Aktual">Act: ${escHtml(wo.finishedAt || '-')}</span>
                             ${scheduleBadge}
                         </td>
                         <td class="p-4">
-                            <span class="block text-xs font-bold text-slate-700">${wo.mesin}</span>
-                            <span class="text-[11px] font-black text-indigo-600">${wo.part}</span>
+                            <span class="block text-xs font-bold text-slate-700">${escHtml(wo.mesin)}</span>
+                            <span class="text-[11px] font-black text-indigo-600">${escHtml(wo.part)}</span>
                         </td>
-                        <td class="p-4 text-center font-bold text-slate-600">${wo.qtyTarget}</td>
-                        <td class="p-4 text-center font-black text-emerald-600 text-base">${wo.savedTotalQtyOk || wo.totalQtyOk || 0}</td>
+                        <td class="p-4 text-center font-bold text-slate-600">${escHtml(wo.qtyTarget)}</td>
                         <td class="p-4 text-center">
-                            <span class="block text-xs font-bold text-slate-700 mb-1">${wo.totalActualTime} Min</span>
-                            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-black ${diffClass}">${diffSign}${wo.selisih}m</span>
+                            <span class="font-black text-emerald-600 text-base">${escHtml(wo.savedTotalQtyOk || 0)}</span>
+                            ${ngBadge}
                         </td>
-                        <td class="p-4 text-center flex items-center justify-center gap-1.5 h-full">
-                            <button onclick='openLogsModal(${JSON.stringify(wo)})' class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg transition" title="Lihat Log">
-                                <i class="fa-regular fa-folder-open text-sm w-4"></i>
-                            </button>
-                            <button onclick='printSpecificWO(${JSON.stringify(wo)})' class="p-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg transition" title="Cetak PDF">
-                                <i class="fa-solid fa-print text-sm w-4"></i>
-                            </button>
+                        <td class="p-4 text-center">
+                            <span class="block text-xs font-bold text-slate-700 mb-1">${formatNum(wo.totalActualTime)} Min</span>
+                            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-black ${diffClass}">${diffSign}${formatNum(wo.selisih)}m</span>
+                        </td>
+                        <td class="p-4 text-center">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <button data-action="logs" data-id="${safeId}" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg transition cursor-pointer" title="Lihat Log">
+                                    <i class="fa-regular fa-folder-open text-sm w-4"></i>
+                                </button>
+                                <button data-action="print" data-id="${safeId}" class="p-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg transition cursor-pointer" title="Cetak PDF">
+                                    <i class="fa-solid fa-print text-sm w-4"></i>
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 `;
             });
         }
 
+        // =====================================================================
+        // MODAL DETAIL LOG & TOOLING + CETAK
+        // =====================================================================
         function openLogsModal(wo) {
             currentModalLogsData = wo;
-            document.getElementById('modalLogsTitle').innerText = "Log: " + wo.id;
-            document.getElementById('modalLogsSubtitle').innerText = wo.part + " | Tgt: " + wo.qtyTarget + " | Status: " + wo.status;
-            
+            document.getElementById('modalLogsTitle').innerText = "Detail WO: " + wo.id;
+            document.getElementById('modalLogsSubtitle').innerText = `${wo.part} | Tgt: ${wo.qtyTarget} | Status: ${wo.status}`;
+
+            const overrideBox = document.getElementById('modalOverrideNoteBox');
+            if (wo.toolingOverride) {
+                overrideBox.innerText = 'Catatan Override Tooling: ' + wo.toolingOverride;
+                overrideBox.classList.remove('hidden');
+            } else {
+                overrideBox.classList.add('hidden');
+            }
+
+            const toolsSection = document.getElementById('modalToolsSection');
+            const toolsTbody = document.getElementById('modalToolsTBody');
+            toolsTbody.innerHTML = '';
+            if (wo.tools && wo.tools.length > 0) {
+                toolsSection.classList.remove('hidden');
+                wo.tools.forEach(t => {
+                    toolsTbody.innerHTML += `
+                        <tr class="hover:bg-slate-50 border-b border-slate-100">
+                            <td class="p-3">
+                                <span class="block font-bold text-slate-800">${escHtml(t.tahap || '-')}</span>
+                                <span class="text-[10px] font-bold text-violet-600">${escHtml(t.noTool || '-')}</span>
+                            </td>
+                            <td class="p-3">
+                                <span class="block font-bold text-slate-800">${escHtml(t.spesifikasi)}</span>
+                                <span class="text-[10px] text-slate-500">${escHtml(t.holder || '-')}</span>
+                            </td>
+                            <td class="p-3 text-center font-bold">${escHtml(t.qtyReq)} / ${t.qtyReady !== '' && t.qtyReady != null ? escHtml(t.qtyReady) : '-'}</td>
+                            <td class="p-3 text-center">${getWhStatusBadge(t.statusWh)}</td>
+                            <td class="p-3 text-[11px] text-slate-500">
+                                ${t.catatanProg ? `<div><b>Prog:</b> ${escHtml(t.catatanProg)}</div>` : ''}
+                                ${t.catatanWh ? `<div><b>WH:</b> ${escHtml(t.catatanWh)}</div>` : ''}
+                                ${!t.catatanProg && !t.catatanWh ? '-' : ''}
+                            </td>
+                        </tr>
+                    `;
+                });
+            } else {
+                toolsSection.classList.add('hidden');
+            }
+
             const tbody = document.getElementById('modalLogsTBody');
             tbody.innerHTML = '';
 
@@ -1330,25 +1945,26 @@
                     tbody.innerHTML += `
                         <tr class="hover:bg-slate-50 border-b border-slate-100">
                             <td class="p-4">
-                                <span class="block text-[10px] text-slate-400 font-bold mb-0.5">${l.tgl}</span>
-                                <span class="font-black text-slate-700 text-xs">${l.operator}</span>
+                                <span class="block text-[10px] text-slate-400 font-bold mb-0.5">${escHtml(l.tgl)}</span>
+                                <span class="font-black text-slate-700 text-xs">${escHtml(l.operator)}</span>
                             </td>
                             <td class="p-4">
-                                <span class="block text-xs font-bold text-slate-800">${l.mesin}</span>
-                                <span class="text-[10px] uppercase font-bold text-indigo-500">${l.proses}</span>
+                                <span class="block text-xs font-bold text-slate-800">${escHtml(l.mesin)}</span>
+                                <span class="text-[10px] uppercase font-bold text-indigo-500">${escHtml(l.proses)}</span>
                             </td>
                             <td class="p-4 text-center">
-                                <span class="text-emerald-600 font-black">${l.qtyOk}</span> / <span class="text-rose-500 font-bold">${l.qtyNg}</span>
+                                <span class="text-emerald-600 font-black">${escHtml(l.qtyOk)}</span> / <span class="text-rose-500 font-bold">${escHtml(l.qtyNg)}</span>
                             </td>
                             <td class="p-4 text-center">
-                                <span class="block text-xs font-bold text-blue-600" title="Run Time">${l.runTimeOnly}m</span>
-                                <span class="block text-[10px] font-bold text-amber-500" title="Setup Time">${l.setup}m</span>
+                                <span class="block text-xs font-bold text-blue-600" title="Run Time">${formatNum(l.runTimeOnly)}m</span>
+                                <span class="block text-[10px] font-bold text-amber-500" title="Setup Time">S: ${formatNum(l.setup)}m</span>
+                                ${Number(l.downtime || 0) > 0 ? `<span class="block text-[10px] font-bold text-rose-500" title="Downtime">DT: ${formatNum(l.downtime)}m</span>` : ''}
                             </td>
                             <td class="p-4 text-center text-[10px] font-mono font-semibold text-slate-500 space-y-0.5">
-                                <div>F: ${l.feeding || '-'} | R: ${l.rpm || '-'}</div>
-                                <div>X: ${l.cekX || '-'} Y: ${l.cekY || '-'} Z: ${l.cekZ || '-'}</div>
+                                <div>F: ${escHtml(l.feeding || '-')} | R: ${escHtml(l.rpm || '-')}</div>
+                                <div>X: ${escHtml(l.cekX || '-')} Y: ${escHtml(l.cekY || '-')} Z: ${escHtml(l.cekZ || '-')}</div>
                             </td>
-                            <td class="p-4 text-[11px] text-slate-500 italic max-w-[150px] truncate" title="${l.ket || '-'}">${l.ket || '-'}</td>
+                            <td class="p-4 text-[11px] text-slate-500 italic max-w-[180px]" title="${escHtml(l.ket || '-')}">${escHtml(l.ket || '-')}</td>
                         </tr>
                     `;
                 });
@@ -1362,9 +1978,7 @@
         }
 
         function printSingleWOReport() {
-            if (currentModalLogsData) {
-                printSpecificWO(currentModalLogsData);
-            }
+            if (currentModalLogsData) printSpecificWO(currentModalLogsData);
         }
 
         function printSpecificWO(wo) {
@@ -1375,15 +1989,15 @@
                     logsHtml += `
                         <tr>
                             <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: center;">${idx + 1}</td>
-                            <td style="border: 1px solid #cbd5e1; padding: 6px;">${l.tgl}</td>
-                            <td style="border: 1px solid #cbd5e1; padding: 6px;">${l.operator}</td>
-                            <td style="border: 1px solid #cbd5e1; padding: 6px;">${l.mesin} (${l.proses})</td>
-                            <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: center;">${l.qtyOk} / ${l.qtyNg}</td>
-                            <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: center;">${l.runTimeOnly}m</td>
-                            <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: center;">${l.setup}m</td>
-                            <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: center;">${l.feeding || '-'} / ${l.rpm || '-'}</td>
-                            <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: center;">X:${l.cekX || '-'} Y:${l.cekY || '-'} Z:${l.cekZ || '-'}</td>
-                            <td style="border: 1px solid #cbd5e1; padding: 6px;">${l.ket || '-'}</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 6px;">${escHtml(l.tgl)}</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 6px;">${escHtml(l.operator)}</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 6px;">${escHtml(l.mesin)} (${escHtml(l.proses)})</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: center;">${escHtml(l.qtyOk)} / ${escHtml(l.qtyNg)}</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: center;">${formatNum(l.runTimeOnly)}m</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: center;">${formatNum(l.setup)}m</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: center;">${escHtml(l.feeding || '-')} / ${escHtml(l.rpm || '-')}</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: center;">X:${escHtml(l.cekX || '-')} Y:${escHtml(l.cekY || '-')} Z:${escHtml(l.cekZ || '-')}</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 6px;">${escHtml(l.ket || '-')}</td>
                         </tr>
                     `;
                 });
@@ -1395,28 +2009,29 @@
                 <div style="font-family: Arial, sans-serif; padding: 20px; color: #1e293b; max-width: 1000px; margin: auto;">
                     <div style="text-align: center; margin-bottom: 20px;">
                         <h2 style="margin: 0; text-transform: uppercase; font-size: 20px; color: #334155;">Laporan Work Order Produksi</h2>
-                        <p style="margin: 4px 0 0 0; color: #64748b; font-size: 12px;">Sistem Manufaktur Machining Terintegrasi</p>
+                        <p style="margin: 4px 0 0 0; color: #64748b; font-size: 12px;">Sistem Manufaktur Machining Terintegrasi (Supabase)</p>
                     </div>
                     <hr style="border: 0; border-top: 2px solid #cbd5e1; margin-bottom: 20px;">
                     <table style="width: 100%; font-size: 12px; margin-bottom: 20px;">
                         <tr>
-                            <td style="padding: 6px 0; width: 50%;"><strong>No. Work Order:</strong> ${wo.id}</td>
-                            <td style="padding: 6px 0; width: 50%;"><strong>Tgl Target:</strong> ${wo.tgl} s/d ${wo.tanggalSelesai || wo.tglSelesai || '-'}</td>
+                            <td style="padding: 6px 0; width: 50%;"><strong>No. Work Order:</strong> ${escHtml(wo.id)}</td>
+                            <td style="padding: 6px 0; width: 50%;"><strong>Tgl Target:</strong> ${escHtml(wo.tgl)} s/d ${escHtml(wo.tanggalSelesai || '-')}</td>
                         </tr>
                         <tr>
-                            <td style="padding: 6px 0;"><strong>Mesin:</strong> ${wo.mesin || '-'}</td>
-                            <td style="padding: 6px 0;"><strong>Shift Planner:</strong> ${wo.shift}</td>
+                            <td style="padding: 6px 0;"><strong>Mesin:</strong> ${escHtml(wo.mesin || '-')}</td>
+                            <td style="padding: 6px 0;"><strong>Shift Planner:</strong> ${escHtml(wo.shift)}</td>
                         </tr>
                         <tr>
-                            <td style="padding: 6px 0;"><strong>Deskripsi Part:</strong> ${wo.part}</td>
-                            <td style="padding: 6px 0;"><strong>Qty Target:</strong> ${wo.qtyTarget} Pcs</td>
+                            <td style="padding: 6px 0;"><strong>Deskripsi Part:</strong> ${escHtml(wo.part)}</td>
+                            <td style="padding: 6px 0;"><strong>Qty Target:</strong> ${escHtml(wo.qtyTarget)} Pcs</td>
                         </tr>
                         <tr>
-                            <td style="padding: 6px 0;"><strong>Status Order:</strong> <span style="font-weight: bold; color: #10b981;">${wo.status}</span></td>
-                            <td style="padding: 6px 0;"><strong>Total Qty Lulus (QC):</strong> <span style="font-weight: bold; color: #4f46e5;">${wo.savedTotalQtyOk || wo.totalQtyOk || 0} Pcs</span></td>
+                            <td style="padding: 6px 0;"><strong>Status Order:</strong> <span style="font-weight: bold; color: #10b981;">${escHtml(wo.status)}</span></td>
+                            <td style="padding: 6px 0;"><strong>Total Qty OK / NG (QC):</strong> <span style="font-weight: bold; color: #4f46e5;">${escHtml(wo.savedTotalQtyOk || 0)} / ${escHtml(wo.savedTotalQtyNg || 0)} Pcs</span></td>
                         </tr>
+                        ${wo.catatanNg ? `<tr><td colspan="2" style="padding: 6px 0;"><strong>Catatan NG:</strong> ${escHtml(wo.catatanNg)}</td></tr>` : ''}
                     </table>
-                    
+
                     <h3 style="font-size: 13px; margin-bottom: 10px; text-transform: uppercase; border-bottom: 2px solid #4f46e5; padding-bottom: 4px; display: inline-block;">Rincian Log Tahapan Proses</h3>
                     <table style="width: 100%; border-collapse: collapse; font-size: 10px;">
                         <thead>
@@ -1433,9 +2048,7 @@
                                 <th style="border: 1px solid #cbd5e1; padding: 8px;">Catatan Tambahan</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            ${logsHtml}
-                        </tbody>
+                        <tbody>${logsHtml}</tbody>
                     </table>
                     <div style="margin-top: 30px; font-size: 10px; color: #94a3b8; text-align: right;">
                         Dicetak pada: ${new Date().toLocaleString('id-ID')}
@@ -1444,9 +2057,7 @@
             `;
             container.classList.remove('hidden');
             window.print();
-            setTimeout(() => {
-                container.classList.add('hidden');
-            }, 1000);
+            setTimeout(() => container.classList.add('hidden'), 1000);
         }
     </script>
 </body>
