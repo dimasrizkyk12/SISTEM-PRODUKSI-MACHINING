@@ -121,7 +121,8 @@
                 <button onclick="switchTab('workorder')" id="tab-workorder" class="tab-btn w-full px-4 py-3.5 text-xs font-bold tracking-wide rounded-xl flex items-center gap-3 transition-all cursor-pointer text-slate-400 hover:bg-slate-800 hover:text-white">
                     <i class="fa-solid fa-clipboard-list text-lg w-5 text-center"></i> Work Order & Tooling
                 </button>
-                <button onclick="switchTab('inputlog')" id="tab-inputlog" class="tab-btn w-full px-4 py-3.5 text-xs font-bold tracking-wide rounded-xl flex items-center gap-3 transition-all cursor-pointer text-slate-400 hover:bg-slate-800 hover:text-white">
+                <button onclick="switchTab('master')" id="tab-master" class="hidden tab-btn w-full px-4 py-3.5 text-xs font-bold tracking-wide rounded-xl flex items-center gap-3 transition-all cursor-pointer text-slate-400 hover:bg-slate-800 hover:text-white"><i class="fa-solid fa-toolbox text-lg w-5 text-center"></i> Master Tooling</button>
+<button onclick="switchTab('inputlog')" id="tab-inputlog" class="tab-btn w-full px-4 py-3.5 text-xs font-bold tracking-wide rounded-xl flex items-center gap-3 transition-all cursor-pointer text-slate-400 hover:bg-slate-800 hover:text-white">
                     <i class="fa-solid fa-pen-to-square text-lg w-5 text-center"></i> Input Log Produksi
                 </button>
                 <button onclick="switchTab('finished')" id="tab-finished" class="tab-btn w-full px-4 py-3.5 text-xs font-bold tracking-wide rounded-xl flex items-center gap-3 transition-all cursor-pointer text-slate-400 hover:bg-slate-800 hover:text-white">
@@ -138,7 +139,8 @@
             <div class="md:hidden flex overflow-x-auto p-2 space-x-2 bg-slate-900 border-b border-slate-800">
                 <button onclick="switchTab('dashboard')" id="mob-tab-dashboard" class="tab-btn px-4 py-2 text-xs font-bold rounded-lg whitespace-nowrap bg-indigo-500 text-white">Dashboard</button>
                 <button onclick="switchTab('workorder')" id="mob-tab-workorder" class="tab-btn px-4 py-2 text-xs font-bold rounded-lg whitespace-nowrap text-slate-400 hover:bg-slate-800 hover:text-white">Work Order</button>
-                <button onclick="switchTab('inputlog')" id="mob-tab-inputlog" class="tab-btn px-4 py-2 text-xs font-bold rounded-lg whitespace-nowrap text-slate-400 hover:bg-slate-800 hover:text-white">Input Log</button>
+                <button onclick="switchTab('master')" id="mob-tab-master" class="hidden tab-btn px-4 py-2 text-xs font-bold rounded-lg whitespace-nowrap text-slate-400">Master Tooling</button>
+<button onclick="switchTab('inputlog')" id="mob-tab-inputlog" class="tab-btn px-4 py-2 text-xs font-bold rounded-lg whitespace-nowrap text-slate-400 hover:bg-slate-800 hover:text-white">Input Log</button>
                 <button onclick="switchTab('finished')" id="mob-tab-finished" class="tab-btn px-4 py-2 text-xs font-bold rounded-lg whitespace-nowrap text-slate-400 hover:bg-slate-800 hover:text-white">Laporan</button>
             </div>
         </aside>
@@ -321,7 +323,27 @@
                     </div>
                 </div>
 
-                <!-- TAB 3: INPUT LOG PRODUKSI -->
+                <div id="content-master" class="tab-content hidden space-y-6">
+  <form id="masterForm" onsubmit="saveMaster(event)" class="bg-white p-6 rounded-3xl border border-slate-200 space-y-4">
+    <h4 id="masterFormTitle" class="text-lg font-black">Tambah Master Tooling</h4>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <input id="masterPart" required placeholder="Nama Part *" class="sm:col-span-2 w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-violet-500">
+      <input id="masterCycle" type="number" step="0.01" min="0" placeholder="Est. Cycle Time (min)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-violet-500">
+    </div>
+    <div id="masterRows" class="space-y-3"></div>
+    <div class="flex flex-wrap justify-end gap-2">
+      <button type="button" onclick="addProgrammerToolRow(null, 'masterRows')" class="px-4 py-2.5 bg-violet-50 text-violet-700 text-xs font-bold rounded-xl cursor-pointer">+ Tambah Baris Tool</button>
+      <button type="button" onclick="resetMasterForm()" class="px-4 py-2.5 bg-slate-100 text-xs font-bold rounded-xl cursor-pointer">Batal / Kosongkan</button>
+      <button type="submit" class="px-5 py-2.5 bg-violet-600 text-white text-xs font-bold rounded-xl cursor-pointer">Simpan Master</button>
+    </div>
+  </form>
+  <div class="bg-white p-6 rounded-3xl border border-slate-200 space-y-3">
+    <input id="masterSearch" oninput="renderMaster()" placeholder="Cari nama part..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-violet-500">
+    <div id="masterList" class="divide-y divide-slate-100"></div>
+  </div>
+</div>
+
+<!-- TAB 3: INPUT LOG PRODUKSI -->
                 <div id="content-inputlog" class="tab-content hidden">
                     <div class="max-w-4xl mx-auto bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
                         <div class="bg-indigo-600 px-8 py-8 text-white relative overflow-hidden">
@@ -348,7 +370,7 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                                 <div>
                                     <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-2">Mesin CNC <span class="text-rose-500">*</span></label>
-                                    <input type="text" id="logMesin" required class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition text-sm font-bold text-slate-700" placeholder="Cth: CNC 1">
+                                    <select id="logMesin" required class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition text-sm font-bold text-slate-700"><option value="">-- Pilih Mesin --</option><option value="CNC 1">CNC 1</option><option value="CNC 2">CNC 2</option><option value="CNC 3">CNC 3</option><option value="CNC 4">CNC 4</option></select>
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-2">Tahap Proses <span class="text-rose-500">*</span></label>
@@ -497,11 +519,11 @@
                 </div>
                 <div>
                     <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Mesin <span class="text-rose-500">*</span></label>
-                    <input type="text" id="woMesin" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Cth: CNC 3">
+                    <select id="woMesin" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500"><option value="">-- Pilih Mesin --</option><option value="CNC 1">CNC 1</option><option value="CNC 2">CNC 2</option><option value="CNC 3">CNC 3</option><option value="CNC 4">CNC 4</option></select>
                 </div>
                 <div>
                     <label class="block text-[11px] font-black uppercase tracking-widest text-slate-500 mb-1.5">Nama Part <span class="text-rose-500">*</span></label>
-                    <input type="text" id="woPart" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Cth: Cover Block B">
+                    <input type="text" id="woPart" list="partList" autocomplete="off" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Cth: Cover Block B">
                 </div>
                 <div class="grid grid-cols-2 gap-5">
                     <div>
@@ -521,6 +543,7 @@
         </div>
     </div>
 
+    <datalist id="partList"></datalist>
     <!-- MODAL: INPUT TOOLING PROGRAMMER -->
     <div id="modalProgrammerTooling" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white w-full max-w-4xl rounded-[2rem] shadow-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[92vh]">
@@ -892,6 +915,8 @@
                 document.getElementById(id).classList.toggle('hidden', isOperator);
             });
             document.getElementById('btnOpenModalWO').classList.toggle('hidden', !canManageWO);
+            const canMaster = ['Admin', 'Programmer'].includes(currentUser.role);
+            ['tab-master', 'mob-tab-master'].forEach(id => document.getElementById(id).classList.toggle('hidden', !canMaster));
 
             if (isOperator) {
                 document.getElementById('logOperatorName').value = currentUser.nama;
@@ -992,7 +1017,8 @@
                 'dashboard': 'Dashboard Kinerja Mesin & Operator',
                 'workorder': 'Manajemen Work Order & Tooling',
                 'inputlog': 'Log Aktivitas Harian',
-                'finished': 'Rekapitulasi Laporan Produksi'
+                'finished': 'Rekapitulasi Laporan Produksi',
+                'master': 'Master Tooling per Part'
             };
             document.getElementById('pageTitle').innerText = titles[tabName] || 'Portal CNC';
 
@@ -1026,6 +1052,7 @@
             if (tabName === 'workorder') renderActiveWOs();
             if (tabName === 'inputlog') populateWODropdown();
             if (tabName === 'finished') renderFinishedWOs();
+            if (tabName === 'master') { resetMasterForm(); loadMaster().catch(err => showToast(err.message, 'error')); }
         }
 
         // =====================================================================
@@ -1106,7 +1133,7 @@
 
             filteredLogs.forEach(lg => {
                 const op = lg.operator || "Unknown";
-                opSummary[op] = (opSummary[op] || 0) + Number(lg.totalActTime || 0);
+                opSummary[op] = (opSummary[op] || 0) + Number(lg.runTimeOnly || 0);
                 opSetupSummary[op] = (opSetupSummary[op] || 0) + Number(lg.setup || 0);
 
                 const mesin = lg.mesin || "Unknown";
@@ -1376,7 +1403,7 @@
                 document.getElementById('woTanggal').value = wo.tgl || '';
                 document.getElementById('woTanggalSelesai').value = wo.tanggalSelesai || '';
                 document.getElementById('woShift').value = wo.shift || 'Shift 1';
-                document.getElementById('woMesin').value = wo.mesin === '-' ? '' : (wo.mesin || '');
+                document.getElementById('woMesin').value = String(wo.mesin || '').toUpperCase().replace(/^CNC\s*/, 'CNC ');
                 document.getElementById('woPart').value = wo.part || '';
                 document.getElementById('woQtyTarget').value = wo.qtyTarget || 1;
                 document.getElementById('woCycleTime').value = wo.stdCycleTime ?? 0;
@@ -1387,6 +1414,7 @@
                 idInput.disabled = false;
                 document.getElementById('woEditWarning').classList.add('hidden');
             }
+            loadMaster().catch(() => {});
             document.getElementById('modalWO').classList.remove('hidden');
         }
 
@@ -1459,7 +1487,7 @@
             document.getElementById('modalProgrammerTooling').classList.add('hidden');
         }
 
-        function addProgrammerToolRow(item = null) {
+        function addProgrammerToolRow(item = null, containerId = 'progToolRowsContainer') {
             progRowCounter++;
             const rowId = `prog-row-${progRowCounter}`;
             const div = document.createElement('div');
@@ -1483,7 +1511,7 @@
                     <input type="text" data-field="catatan" value="${escHtml(item ? item.catatanProg : '')}" class="sm:col-span-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-violet-500" placeholder="Catatan Programmer">
                 </div>
             `;
-            document.getElementById('progToolRowsContainer').appendChild(div);
+            document.getElementById(containerId).appendChild(div);
         }
 
         async function submitProgrammerTooling(e) {
@@ -1526,6 +1554,96 @@
             } catch (err) {
                 hideLoading();
                 showToast("Error: " + err.message, 'error');
+            }
+        }
+
+        // =====================================================================
+        // MASTER TOOLING
+        // =====================================================================
+        let masterData = [];
+        let masterOldKey = null;
+
+        async function loadMaster() {
+            if (!['Admin', 'Programmer', 'PPC'].includes(currentUser?.role)) return;
+            masterData = await callRpc('get_tooling_templates') || [];
+            document.getElementById('partList').innerHTML = masterData.map(m => `<option value="${escHtml(m.part_name)}"></option>`).join('');
+            renderMaster();
+        }
+
+        function renderMaster() {
+            const q = document.getElementById('masterSearch').value.trim().toLowerCase();
+            const list = masterData.map((m, i) => [m, i]).filter(([m]) => m.part_name.toLowerCase().includes(q));
+            document.getElementById('masterList').innerHTML = list.map(([m, i]) => `
+                <div class="py-3 flex flex-wrap items-center justify-between gap-2">
+                    <div><p class="text-sm font-black">${escHtml(m.part_name)}</p>
+                    <p class="text-[11px] text-slate-500">${m.items.length} tool · ${escHtml(m.programmer_name || '-')}</p></div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="editMaster(${i})" class="px-3 py-1.5 bg-sky-50 text-sky-700 text-xs font-bold rounded-lg cursor-pointer">Edit</button>
+                        <button type="button" onclick="deleteMaster(${i}, this)" class="px-3 py-1.5 bg-rose-50 text-rose-700 text-xs font-bold rounded-lg cursor-pointer">Hapus</button>
+                    </div>
+                </div>`).join('') || '<p class="py-4 text-center text-slate-400 text-sm">Belum ada data.</p>';
+        }
+
+        function resetMasterForm() {
+            masterOldKey = null;
+            progRowCounter = 0;
+            document.getElementById('masterForm').reset();
+            document.getElementById('masterFormTitle').innerText = 'Tambah Master Tooling';
+            document.getElementById('masterRows').innerHTML = '';
+            addProgrammerToolRow(null, 'masterRows');
+        }
+
+        function editMaster(i) {
+            const m = masterData[i];
+            resetMasterForm();
+            masterOldKey = m.part_key;
+            progRowCounter = 0;
+            document.getElementById('masterRows').innerHTML = '';
+            document.getElementById('masterFormTitle').innerText = 'Edit Master: ' + m.part_name;
+            document.getElementById('masterPart').value = m.part_name;
+            document.getElementById('masterCycle').value = m.prog_cycle_time ?? '';
+            m.items.forEach(t => addProgrammerToolRow({
+                tahap: t.tahap_proses, noTool: t.no_tool, spesifikasi: t.spesifikasi_tool,
+                holder: t.holder_adaptor, qtyReq: t.qty_req, catatanProg: t.catatan_programmer
+            }, 'masterRows'));
+            document.getElementById('masterForm').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function saveMaster(e) {
+            e.preventDefault();
+            const items = Array.from(document.querySelectorAll('#masterRows .prog-tool-row')).map(row => {
+                const v = f => row.querySelector(`[data-field="${f}"]`).value.trim();
+                return { tahap: v('tahap'), noTool: v('noTool'), spesifikasi: v('spesifikasi'), holder: v('holder'), qty: Number(v('qty')), catatan: v('catatan') };
+            });
+            const p = {
+                oldKey: masterOldKey,
+                part: document.getElementById('masterPart').value,
+                progCycleTime: document.getElementById('masterCycle').value,
+                items
+            };
+            try {
+                const res = await callRpc('save_tooling_master', { p });
+                showToast(res.message);
+                resetMasterForm();
+                await loadMaster();
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
+            }
+        }
+
+        async function deleteMaster(i, btn) {
+            if (btn.dataset.yakin !== '1') {
+                btn.dataset.yakin = '1';
+                btn.innerText = 'Klik lagi untuk hapus';
+                return;
+            }
+            try {
+                const res = await callRpc('delete_tooling_master', { p_key: masterData[i].part_key });
+                showToast(res.message);
+                resetMasterForm();
+                await loadMaster();
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
             }
         }
 
@@ -1672,7 +1790,7 @@
             e.preventDefault();
             const payload = {
                 idOrder: document.getElementById('logWoId').value,
-                operatorName: document.getElementById('logOperatorName').value.trim(),
+                operatorName: document.getElementById('logOperatorName').value.trim().replace(/\s+/g, ' '),
                 mesin: document.getElementById('logMesin').value.trim(),
                 proses: document.getElementById('logProses').value.trim(),
                 qtyOk: document.getElementById('logQtyOk').value,
